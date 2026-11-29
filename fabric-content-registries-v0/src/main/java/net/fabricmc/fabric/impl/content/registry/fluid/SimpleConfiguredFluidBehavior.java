@@ -92,7 +92,7 @@ public record SimpleConfiguredFluidBehavior(ToFloatFunction<LivingEntity> moveme
 	@Override
 	public void handleFluidInteractionUpdate(TagKey<Fluid> fluid, Entity entity, EntityFluidInteraction interaction, boolean canPushEntity) {
 		if (canPushEntity) {
-			interaction.applyCurrentTo(fluid, entity, this.flowingPushScale);
+			//interaction.applyCurrentTo(fluid, entity, this.flowingPushScale);
 		}
 
 		entity.fallDistance *= this.fallDistanceMultiplier;

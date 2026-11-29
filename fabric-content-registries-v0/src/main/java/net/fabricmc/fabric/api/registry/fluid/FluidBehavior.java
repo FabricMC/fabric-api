@@ -42,14 +42,14 @@ public interface FluidBehavior {
 	FluidBehavior WATER_LIKE = SimpleConfiguredFluidBehavior.WATER_LIKE;
 
 	/**
-	 * Called when fluid pushing should be applied to an entity.
+	 * Called when fluid updates are applied to an entity.
 	 *
 	 * @param fluid         a tag key representing the fluid type
 	 * @param entity        entity that fluid interaction update is processed for
 	 * @param interaction   entity's fluid interaction tracker, can be used to query values or apply fluid current
 	 * @param canPushEntity controls whatever entity can be pushed
 	 */
-	void handleFluidInteractionUpdate(TagKey<Fluid> fluid, Entity entity, EntityFluidInteraction interaction, boolean canPushEntity);
+	void handleFluidInteractionUpdate(Entity entity, EntityFluidInteraction interaction, boolean canPushEntity);
 
 	/**
 	 * Used to apply fluid movement logic for the entity.
@@ -65,45 +65,6 @@ public interface FluidBehavior {
 	 * @param oldY old y position value
 	 */
 	void travelInFluid(TagKey<Fluid> fluid, LivingEntity entity, Vec3 input, double baseGravity, boolean isFalling, double oldY);
-
-	/**
-	 * Used to apply fluid movement logic for the entity when flying.
-	 * For implementing this method, you should look into how vanilla handles,
-	 * movement in fluids at {@link LivingEntity#travelFlying(Vec3, float, float, float)}
-	 * By default, this implementation mimics water behavior.
-	 *
-	 * @param fluid  a tag key representing the fluid type
-	 * @param entity entity that is moving through a fluid
-	 * @param input entity's movement input
-	 * @param waterSpeed flying speed in water
-	 * @param lavaSpeed flying speed in lava
-	 * @param airSpeed flying speed in air
-	 */
-	default void travelFlyingInFluid(TagKey<Fluid> fluid, LivingEntity entity, Vec3 input, float waterSpeed, float lavaSpeed, float airSpeed) {
-		entity.moveRelative(waterSpeed, input);
-		entity.move(MoverType.SELF, entity.getDeltaMovement());
-		entity.setDeltaMovement(entity.getDeltaMovement().scale(0.8f));
-	}
-
-	/**
-	 * Used to determine whatever player or entity can sprint-swim in a fluid (like in water).
-	 *
-	 * @param fluid  a tag key representing the fluid type
-	 * @param entity entity that fluid interaction update is processed for
-	 */
-	default boolean canSwimInFluid(TagKey<Fluid> fluid, Entity entity) {
-		return false;
-	}
-
-	/**
-	 * Used to determine whatever entity should try floating/jumping in fluid (think mobs in water/lava).
-	 *
-	 * @param fluid  a tag key representing the fluid type
-	 * @param entity entity that fluid interaction update is processed for
-	 */
-	default boolean shouldTryFloatingInFluid(TagKey<Fluid> fluid, Entity entity) {
-		return true;
-	}
 
 	/**
 	 * Checks if player can controllably go down faster by sneaking while in fluid.

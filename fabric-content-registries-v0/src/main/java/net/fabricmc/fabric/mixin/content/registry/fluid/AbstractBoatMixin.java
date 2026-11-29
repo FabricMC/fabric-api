@@ -18,6 +18,9 @@ package net.fabricmc.fabric.mixin.content.registry.fluid;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import net.minecraft.resources.ResourceKey;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -33,8 +36,8 @@ import net.fabricmc.fabric.impl.content.registry.fluid.EntityFluidInteractionReg
 class AbstractBoatMixin {
 	@WrapOperation(method = {"checkInWater", "isUnderwater"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FluidState;is(Lnet/minecraft/tags/TagKey;)Z"))
 	private boolean customFluidSupport(FluidState instance, TagKey<Fluid> water, Operation<Boolean> original) {
-		for (TagKey<Fluid> tagKey : EntityFluidInteractionRegistryImpl.getTrackedFluids()) {
-			if (instance.is(tagKey) && EntityFluidInteractionRegistryImpl.getFluidBehavior(tagKey).canSupportBoat(tagKey, (Entity) (Object) this)) {
+		for (ResourceKey<Fluid> key : EntityFluidInteractionRegistryImpl.getTrackedFluids()) {
+			if (instance.is(key) && EntityFluidInteractionRegistryImpl.getFluidBehavior(key).canSupportBoat(key, (Entity) (Object) this)) {
 				return true;
 			}
 		}

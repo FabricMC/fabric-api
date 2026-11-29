@@ -16,6 +16,7 @@
 
 package net.fabricmc.fabric.api.registry.fluid;
 
+import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 
@@ -33,4 +34,26 @@ public interface EntityFluidExtension {
 	default boolean isInFluid(TagKey<Fluid> type) {
 		throw new AssertionError("Implemented in Mixin");
 	}
+
+	/**
+	 * Checks if entity is in a specific fluid.
+	 * The fluid must be fist registered within the {@link EntityFluidInteractionRegistry}.
+	 *
+	 * @param fluid represents the checked fluid
+	 * @return true if entity is in specific fluid, false otherwise
+	 */
+	/*default boolean isInFluid(Fluid fluid) {
+		throw new AssertionError("Implemented in Mixin");
+	}
+
+	/**
+	 * Checks if entity is in a specific fluid.
+	 * The fluid must be fist registered within the {@link EntityFluidInteractionRegistry}.
+	 *
+	 * @param fluid represents the checked fluid
+	 * @return true if entity is in specific fluid, false otherwise
+	 */
+	/*default boolean isInFluid(Holder<Fluid> fluid) {
+		throw new AssertionError("Implemented in Mixin");
+	}*/
 }

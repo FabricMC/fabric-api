@@ -20,23 +20,24 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Objects;
 
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 
 import net.fabricmc.fabric.api.registry.fluid.FluidBehavior;
 
 public final class EntityFluidInteractionRegistryImpl {
-	private static final HashMap<TagKey<Fluid>, FluidBehavior> TRACKED_FLUIDS = new HashMap<>();
+	private static final HashMap<ResourceKey<Fluid>, FluidBehavior> TRACKED_FLUIDS = new HashMap<>();
 
-	public static void register(TagKey<Fluid> fluidTagKey, FluidBehavior behaviour) {
+	public static void register(ResourceKey<Fluid> fluidTagKey, FluidBehavior behaviour) {
 		TRACKED_FLUIDS.put(fluidTagKey, behaviour);
 	}
 
-	public static Collection<TagKey<Fluid>> getTrackedFluids() {
+	public static Collection<ResourceKey<Fluid>> getTrackedFluids() {
 		return TRACKED_FLUIDS.keySet();
 	}
 
-	public static FluidBehavior getFluidBehavior(TagKey<Fluid> tagKey) {
+	public static FluidBehavior getFluidBehavior(ResourceKey<Fluid> tagKey) {
 		return Objects.requireNonNull(TRACKED_FLUIDS.get(tagKey));
 	}
 }

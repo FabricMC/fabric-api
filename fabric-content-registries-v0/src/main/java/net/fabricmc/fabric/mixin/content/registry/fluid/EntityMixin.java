@@ -25,11 +25,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+
+import net.minecraft.core.Holder;
+
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 import net.minecraft.tags.FluidTags;
@@ -43,6 +47,8 @@ import net.fabricmc.fabric.api.registry.fluid.EntityFluidExtension;
 import net.fabricmc.fabric.api.registry.fluid.FluidBehavior;
 import net.fabricmc.fabric.impl.content.registry.fluid.EntityFluidInteractionRegistryImpl;
 import net.fabricmc.fabric.impl.content.registry.fluid.InternalEntityFluidExtension;
+
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Entity.class)
 abstract class EntityMixin implements EntityFluidExtension, InternalEntityFluidExtension {
@@ -64,18 +70,6 @@ abstract class EntityMixin implements EntityFluidExtension, InternalEntityFluidE
 
 	@Unique
 	private final Set<TagKey<Fluid>> wasTouchingCustomFluid = new HashSet<>();
-
-	@ModifyArg(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/EntityFluidInteraction;<init>(Ljava/util/Set;)V"))
-	private Set<TagKey<Fluid>> addCustomTags(Set<TagKey<Fluid>> fluids) {
-		var result = new HashSet<>(fluids);
-		result.addAll(EntityFluidInteractionRegistryImpl.getTrackedFluids());
-		return result;
-	}
-
-	@ModifyReturnValue(method = "isInLiquid", at = @At("RETURN"))
-	private boolean checkForCustomFluids(boolean original) {
-		return original || !this.wasTouchingCustomFluid.isEmpty();
-	}
 
 	@ModifyReturnValue(method = "updateFluidInteraction", at = @At("RETURN"))
 	private boolean handleCustomFluidInteractionUpdates(boolean hasInteracted) {
@@ -102,82 +96,6 @@ abstract class EntityMixin implements EntityFluidExtension, InternalEntityFluidE
 		}
 
 		return hasInteracted;
-	}
-
-	@ModifyExpressionValue(method = "updateSwimming", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isInWater()Z"))
-	private boolean checkIfInSwimmableFluid(boolean original) {
-		if (original) {
-			return true;
-		}
-
-		for (TagKey<Fluid> tagKey : this.wasTouchingCustomFluid) {
-			boolean inFluid = this.fluidInteraction.isInFluid(tagKey);
-
-			if (inFluid && EntityFluidInteractionRegistryImpl.getFluidBehavior(tagKey).canSwimInFluid(tagKey, (Entity) (Object) this)) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	@ModifyExpressionValue(method = "updateSwimming", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isUnderWater()Z"))
-	private boolean checkIfUnderSwimmableFluid(boolean original, @Share("successfulFluids") LocalRef<Set<TagKey<Fluid>>> successfulFluids) {
-		var set = new HashSet<TagKey<Fluid>>();
-		successfulFluids.set(set);
-
-		for (TagKey<Fluid> tagKey : this.wasTouchingCustomFluid) {
-			boolean inFluid = this.fluidInteraction.isEyeInFluid(tagKey);
-
-			if (inFluid && EntityFluidInteractionRegistryImpl.getFluidBehavior(tagKey).canSwimInFluid(tagKey, (Entity) (Object) this)) {
-				original = true;
-				set.add(tagKey);
-			}
-		}
-
-		return original;
-	}
-
-	@WrapOperation(method = "updateSwimming", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FluidState;is(Lnet/minecraft/tags/TagKey;)Z"))
-	private boolean checkIfStandingInSwimmableFluid(FluidState instance, TagKey<Fluid> waterFluidKey, Operation<Boolean> original,
-													@Share("successfulFluids") LocalRef<Set<TagKey<Fluid>>> successfulFluids) {
-		if (original.call(instance, waterFluidKey)) {
-			return true;
-		}
-
-		for (TagKey<Fluid> tagKey : successfulFluids.get()) {
-			if (instance.is(tagKey)) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	@ModifyExpressionValue(method = "isVisuallyCrawling", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isInWater()Z"))
-	private boolean checkCustomFluids(boolean original) {
-		if (original) {
-			return true;
-		}
-
-		for (TagKey<Fluid> tagKey : this.wasTouchingCustomFluid) {
-			boolean inFluid = this.fluidInteraction.isInFluid(tagKey);
-
-			if (inFluid && EntityFluidInteractionRegistryImpl.getFluidBehavior(tagKey).canSwimInFluid(tagKey, (Entity) (Object) this)) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	@ModifyReturnValue(method = "canSpawnSprintParticle", at = @At("RETURN"))
-	private boolean preventParticlesInFluids(boolean original) {
-		if (!original) {
-			return false;
-		}
-
-		return this.wasTouchingCustomFluid.isEmpty();
 	}
 
 	@Override

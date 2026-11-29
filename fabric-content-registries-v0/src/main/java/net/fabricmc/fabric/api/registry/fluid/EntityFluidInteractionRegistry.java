@@ -20,6 +20,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Objects;
 
+import net.minecraft.resources.ResourceKey;
+
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.tags.TagKey;
@@ -39,10 +41,10 @@ public final class EntityFluidInteractionRegistry {
 	/**
 	 * Registers a tracked fluid tag.
 	 *
-	 * @param fluid tag representing a fluid type that should be tracked.
+	 * @param fluid a key representing a fluid type that should be tracked.
 	 * @param behavior an instance defining the behavior of the fluid
 	 */
-	public static void register(TagKey<Fluid> fluid, FluidBehavior behavior) {
+	public static void register(ResourceKey<Fluid> fluid, FluidBehavior behavior) {
 		Objects.requireNonNull(fluid, "fluid can't be null!");
 		Objects.requireNonNull(behavior, "behavior can't be null!");
 
@@ -52,11 +54,11 @@ public final class EntityFluidInteractionRegistry {
 	/**
 	 * Returns the custom registered fluid behavior.
 	 *
-	 * @param fluid  tag representing a fluid type
+	 * @param fluid  a key representing a fluid type
 	 * @return connected fluid behavior instance or null if not set
 	 */
 	@Nullable
-	public static FluidBehavior getFluidBehavior(TagKey<Fluid> fluid) {
+	public static FluidBehavior getFluidBehavior(ResourceKey<Fluid> fluid) {
 		Objects.requireNonNull(fluid, "fluid can't be null!");
 
 		return EntityFluidInteractionRegistryImpl.getFluidBehavior(fluid);
@@ -67,7 +69,7 @@ public final class EntityFluidInteractionRegistry {
 	 *
 	 * @return a collection of fluid tags
 	 */
-	public static Collection<TagKey<Fluid>> getCustomInteractableFluids() {
+	public static Collection<ResourceKey<Fluid>> getCustomInteractableFluids() {
 		return Collections.unmodifiableCollection(EntityFluidInteractionRegistryImpl.getTrackedFluids());
 	}
 }

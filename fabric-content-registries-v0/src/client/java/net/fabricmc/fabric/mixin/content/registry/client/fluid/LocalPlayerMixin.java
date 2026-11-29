@@ -46,21 +46,6 @@ class LocalPlayerMixin {
 		return false;
 	}
 
-	@ModifyExpressionValue(method = "shouldStopSwimSprinting", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isInWater()Z"))
-	private boolean handleCustomSwimming(boolean original) {
-		if (original) {
-			return true;
-		}
-
-		for (TagKey<Fluid> tagKey : ((InternalEntityFluidExtension) this).fabric_api$getTouchedCustomFluids()) {
-			if (EntityFluidInteractionRegistryImpl.getFluidBehavior(tagKey).canSwimInFluid(tagKey, (Entity) (Object) this)) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
 	@ModifyExpressionValue(method = "isSprintingPossible", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isInShallowWater()Z"))
 	private boolean preventSprintingInFluid(boolean original) {
 		if (original) {

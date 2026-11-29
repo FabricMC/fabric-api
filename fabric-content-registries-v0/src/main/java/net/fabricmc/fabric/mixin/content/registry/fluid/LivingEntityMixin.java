@@ -56,31 +56,6 @@ abstract class LivingEntityMixin extends Entity {
 		return true;
 	}
 
-	@Inject(method = "travelFlying(Lnet/minecraft/world/phys/Vec3;FFF)V", at = @At("HEAD"), cancellable = true)
-	private void travelFlyingInCustomFluid(Vec3 input, float waterSpeed, float lavaSpeed, float airSpeed, CallbackInfo ci) {
-		for (TagKey<Fluid> tagKey : ((InternalEntityFluidExtension) this).fabric_api$getTouchedCustomFluids()) {
-			EntityFluidInteractionRegistryImpl.getFluidBehavior(tagKey).travelFlyingInFluid(tagKey, (LivingEntity) (Object) this, input, waterSpeed, lavaSpeed, airSpeed);
-			ci.cancel();
-		}
-	}
-
-	@Definition(id = "WATER", field = "Lnet/minecraft/tags/FluidTags;WATER:Lnet/minecraft/tags/TagKey;")
-	@Definition(id = "getFluidHeight", method = "Lnet/minecraft/world/entity/LivingEntity;getFluidHeight(Lnet/minecraft/tags/TagKey;)D")
-	@Expression("this.getFluidHeight(WATER)")
-	@ModifyExpressionValue(method = "aiStep", at = @At("MIXINEXTRAS:EXPRESSION"))
-	private double tryOtherFluidsForFluidJumping(double original, @Share("fluid") LocalRef<TagKey<Fluid>> fluid) {
-		if (original != 0) {
-			return original;
-		}
-
-		for (TagKey<Fluid> tagKey : ((InternalEntityFluidExtension) this).fabric_api$getTouchedCustomFluids()) {
-			fluid.set(tagKey);
-			return this.getFluidHeight(tagKey);
-		}
-
-		return 0;
-	}
-
 	@ModifyExpressionValue(method = "baseTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"))
 	private boolean customFluidDrowning(boolean original) {
 		if (original) {
@@ -96,42 +71,5 @@ abstract class LivingEntityMixin extends Entity {
 		}
 
 		return false;
-	}
-
-	// This looks to be a vanilla bug or some sort of leftover?
-	// Causes fluids to apply their push twice if they aren't water (so in case of vanilla, lava only).
-	// This is not desired effect for mods through, as it will cause push value to functionally double (and fluid update stuff applying twice).
-	// So I decided to just skip it for modded ones, while keeping vanilla/lava as is.
-	@ModifyExpressionValue(method = "checkFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isInWater()Z"))
-	private boolean fixDoubleUpdateForCustomFluids(boolean original) {
-		if (original) {
-			return true;
-		}
-
-		return !((InternalEntityFluidExtension) this).fabric_api$getTouchedCustomFluids().isEmpty();
-	}
-
-	@ModifyExpressionValue(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isInLava()Z"),
-			slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getFluidJumpThreshold()D"))
-	)
-	private boolean jumpInCustomFluid(boolean original, @Share("fluid") LocalRef<TagKey<Fluid>> fluid) {
-		return original || fluid.get() != null;
-	}
-
-	@ModifyArg(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isInShallowFluid(Lnet/minecraft/tags/TagKey;)Z"),
-			slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getFluidJumpThreshold()D"))
-	)
-	private TagKey<Fluid> swapFluidForShallowCheck(TagKey<Fluid> fluidTagKey, @Share("fluid") LocalRef<TagKey<Fluid>> fluid) {
-		TagKey<Fluid> custom = fluid.get();
-		return custom != null ? custom : fluidTagKey;
-	}
-
-	@Definition(id = "LAVA", field = "Lnet/minecraft/tags/FluidTags;LAVA:Lnet/minecraft/tags/TagKey;")
-	@Definition(id = "jumpInLiquid", method = "Lnet/minecraft/world/entity/LivingEntity;jumpInLiquid(Lnet/minecraft/tags/TagKey;)V")
-	@Expression("this.jumpInLiquid(LAVA)")
-	@ModifyArg(method = "aiStep", at = @At("MIXINEXTRAS:EXPRESSION"))
-	private TagKey<Fluid> swapFluidTag(TagKey<Fluid> fluidTagKey, @Share("fluid") LocalRef<TagKey<Fluid>> fluid) {
-		TagKey<Fluid> custom = fluid.get();
-		return custom != null ? custom : fluidTagKey;
 	}
 }
