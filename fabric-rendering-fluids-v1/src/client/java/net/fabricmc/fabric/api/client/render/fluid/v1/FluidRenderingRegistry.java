@@ -63,10 +63,7 @@ public final class FluidRenderingRegistry {
 	/**
 	 * Register a {@link FluidModel.Unbaked} and {@link FluidRenderHandler} for a given Fluid.
 	 *
-	 * <p>Note that most fluids have a still and a flowing type, and a
-	 * FluidRenderHandler must be registered for each type separately. To easily
-	 * register a render handler for a pair of still and flowing fluids, use
-	 * {@link #register(Fluid, Fluid, FluidModel.Unbaked, FluidRenderHandler)}.
+	 * <p>The model and renderer apply to both source and flowing states of the fluid.
 	 *
 	 * @param fluid The Fluid.
 	 * @param model The {@link FluidModel.Unbaked} to use for the fluid.
@@ -79,45 +76,13 @@ public final class FluidRenderingRegistry {
 	/**
 	 * Register a {@link FluidModel.Unbaked} for a given Fluid.
 	 *
-	 * <p>Note that most fluids have a still and a flowing type, and a
-	 * model must be registered for each type separately. To easily
-	 * register a render handler for a pair of still and flowing fluids, use
-	 * {@link #register(Fluid, Fluid, FluidModel.Unbaked)}.
+	 * <p>The model applies to both source and flowing states of the fluid.
 	 *
 	 * @param fluid The Fluid.
 	 * @param model The {@link FluidModel.Unbaked} to use for the fluid.
 	 */
 	public static void register(Fluid fluid, FluidModel.Unbaked model) {
 		FluidRenderingRegistryImpl.register(fluid, model);
-	}
-
-	/**
-	 * Register a {@link FluidModel.Unbaked} and {@link FluidRenderHandler} for two given Fluids, usually a
-	 * pair of a still and a flowing fluid type that use the same fluid
-	 * renderer.
-	 *
-	 * @param still The still Fluid.
-	 * @param flow The flowing Fluid.
-	 * @param model The {@link FluidModel.Unbaked} to use for the fluid.
-	 * @param renderer The FluidRenderHandler.
-	 */
-	public static void register(Fluid still, Fluid flow, FluidModel.Unbaked model, FluidRenderHandler renderer) {
-		register(still, model, renderer);
-		register(flow, model, renderer);
-	}
-
-	/**
-	 * Register a {@link FluidModel.Unbaked} for two given Fluids, usually a
-	 * pair of a still and a flowing fluid type that use the same fluid
-	 * renderer.
-	 *
-	 * @param still The still Fluid.
-	 * @param flow The flowing Fluid.
-	 * @param model The {@link FluidModel.Unbaked} to use for the fluid.
-	 */
-	public static void register(Fluid still, Fluid flow, FluidModel.Unbaked model) {
-		register(still, model);
-		register(flow, model);
 	}
 
 	/**
