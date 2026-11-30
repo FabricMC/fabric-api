@@ -18,6 +18,8 @@ package net.fabricmc.fabric.api.event;
 
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
+
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.impl.base.event.EventFactoryImpl;
@@ -67,7 +69,18 @@ public final class EventFactory {
 		 * Unlike {@link #STOP_ON_TRUE}, listeners are still called after one returned {@code true}.
 		 * For listener methods returning {@code boolean}.
 		 */
-		ANY_TRUE
+		ANY_TRUE,
+		/**
+		 * Pass the result of each listener to the next one, and return the result of the last one.
+		 * The result is passed as the only parameter of the same type as the result, which with no listeners is returned unchanged.
+		 * For listener methods with exactly one parameter of their return type, like {@code Model modify(Model model, Context context)}.
+		 *
+		 * <pre>{@code
+		 * for (Listener listener : listeners) model = listener.modify(model, context);
+		 * return model;
+		 * }</pre>
+		 */
+		CHAIN
 	}
 
 	/**
@@ -157,6 +170,34 @@ public final class EventFactory {
 	 */
 	public static <T> Function<T[], T> invoker(Class<T> type, Behavior behavior, ExceptionHandling exceptions) {
 		return EventFactoryImpl.invoker(type, behavior, exceptions);
+	}
+
+	/**
+	 * The invoker factory that Fabric API generates for a listener interface whose listeners are called in order until one
+	 * returns something other than {@code passValue}, which is returned. Returns {@code passValue} if all listeners returned it,
+	 * or if there are none. Results are compared by identity ({@code !=}), so {@code passValue} is typically a constant,
+	 * like {@code EventResult.PASS}. For listener methods returning a reference type.
+	 *
+	 * <pre>{@code
+	 * for (Listener listener : listeners) {
+	 *     Result result = listener.call(args);
+	 *     if (result != passValue) return result;
+	 * }
+	 * return passValue;
+	 * }</pre>
+	 *
+	 * <p>Like {@link #invoker}, pass it to the other factory methods, like {@link #createArrayBacked(Class, Function)}.
+	 *
+	 * @param type       The listener interface.
+	 * @param passValue  The result that lets the next listener run.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method returns a primitive, if {@code passValue} is not an instance of its
+	 *                                  return type, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, @Nullable Object passValue, ExceptionHandling exceptions) {
+		return EventFactoryImpl.invokerUntil(type, passValue, exceptions);
 	}
 
 	/**

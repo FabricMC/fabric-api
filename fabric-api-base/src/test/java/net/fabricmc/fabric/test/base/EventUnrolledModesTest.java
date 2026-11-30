@@ -79,6 +79,14 @@ public class EventUnrolledModesTest {
 		long run(List<String> log, int a, double b, long v);
 	}
 
+	public interface ChainAmbiguous {
+		String run(String a, String b);
+	}
+
+	public interface ChainNoParameter {
+		String run(int a);
+	}
+
 	/**
 	 * Runs the event with every kind of invoker against the reference loop, which is the specification of the behavior.
 	 */
@@ -179,7 +187,7 @@ public class EventUnrolledModesTest {
 
 			return PASS;
 		};
-		fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, CombinedInvokerFactory.create(RefCb.class, Mode.SHORT_CIRCUIT, PASS, -1)), reference,
+		fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, EventFactory.invokerUntil(RefCb.class, PASS, ExceptionHandling.PROPAGATE)), reference,
 				(i, rng) -> {
 					Res result = randomRes(i, rng, PASS);
 					return (log, b, c) -> {
@@ -304,7 +312,7 @@ public class EventUnrolledModesTest {
 
 			return s;
 		};
-		fuzz(ChainStr.class, () -> EventFactory.createArrayBacked(ChainStr.class, CombinedInvokerFactory.create(ChainStr.class, Mode.CHAIN, null, 2)), reference,
+		fuzz(ChainStr.class, () -> EventFactory.create(ChainStr.class, Behavior.CHAIN), reference,
 				(i, rng) -> (log, a, s, d) -> {
 					log.add(i + ":" + a + s + d);
 					return s + "|" + i;
@@ -322,7 +330,7 @@ public class EventUnrolledModesTest {
 
 			return v;
 		};
-		fuzz(ChainLong.class, () -> EventFactory.createArrayBacked(ChainLong.class, CombinedInvokerFactory.create(ChainLong.class, Mode.CHAIN, null, 3)), reference,
+		fuzz(ChainLong.class, () -> EventFactory.create(ChainLong.class, Behavior.CHAIN), reference,
 				(i, rng) -> (log, a, b, v) -> {
 					log.add(i + ":" + a + b + v);
 					return v * 31 + i;
@@ -498,7 +506,7 @@ public class EventUnrolledModesTest {
 
 					return finish(handling, pending, pass);
 				};
-				fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, CombinedInvokerFactory.create(RefCb.class, Mode.SHORT_CIRCUIT, pass, -1, handling)), reference,
+				fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, EventFactory.invokerUntil(RefCb.class, pass, handling)), reference,
 						(i, rng) -> failingRef(i, rng, pass),
 						(inv, log) -> inv.run(log, 5L, 1.5), true, CATCHING_COUNTS);
 			}
@@ -522,7 +530,7 @@ public class EventUnrolledModesTest {
 
 				return finish(handling, pending, s);
 			};
-			fuzz(ChainStr.class, () -> EventFactory.createArrayBacked(ChainStr.class, CombinedInvokerFactory.create(ChainStr.class, Mode.CHAIN, null, 2, handling)), reference,
+			fuzz(ChainStr.class, () -> EventFactory.create(ChainStr.class, Behavior.CHAIN, handling), reference,
 					(i, rng) -> {
 						boolean fails = fails(rng);
 						return (log, a, s, d) -> {
@@ -678,9 +686,14 @@ public class EventUnrolledModesTest {
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(BoolCb.class));
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(BoolCb.class, Behavior.FIRST_NON_NULL));
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(RefCb.class, Behavior.STOP_ON_FALSE));
-		// Pass value of the wrong type (not exposed, generator only).
-		assertThrows(IllegalArgumentException.class, () -> CombinedInvokerFactory.create(RefCb.class, Mode.SHORT_CIRCUIT, "not a Res", -1));
-		// Threaded parameter must exist and have the type of the result (not exposed, generator only).
+		// Pass value of the wrong type, or a primitive result that cannot be compared by identity.
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(RefCb.class, "not a Res", ExceptionHandling.PROPAGATE));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(ChainLong.class, 1L, ExceptionHandling.PROPAGATE));
+		// CHAIN needs exactly one parameter of the return type, which receives the previous result.
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(ChainAmbiguous.class, Behavior.CHAIN));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(ChainNoParameter.class, Behavior.CHAIN));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(VoidCb.class, Behavior.CHAIN));
+		// An explicit threaded parameter must exist and have the type of the result (not exposed, generator only).
 		assertThrows(IllegalArgumentException.class, () -> CombinedInvokerFactory.create(ChainStr.class, Mode.CHAIN, null, 1));
 		assertThrows(IllegalArgumentException.class, () -> CombinedInvokerFactory.create(ChainStr.class, Mode.CHAIN, null, 9));
 		assertThrows(IllegalArgumentException.class, () -> CombinedInvokerFactory.create(ChainStr.class, Mode.CHAIN, null, -1));

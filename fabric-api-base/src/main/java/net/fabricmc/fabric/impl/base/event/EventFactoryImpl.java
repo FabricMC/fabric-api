@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
 
 import com.google.common.collect.MapMaker;
+import org.jspecify.annotations.Nullable;
 
 import net.minecraft.resources.Identifier;
 
@@ -56,7 +57,12 @@ public final class EventFactoryImpl {
 			case STOP_ON_TRUE -> CombinedInvokerFactory.create(type, Mode.SHORT_CIRCUIT, Boolean.FALSE, -1, exceptions);
 			case ALL_TRUE -> CombinedInvokerFactory.create(type, Mode.ALL_MATCH, null, -1, exceptions);
 			case ANY_TRUE -> CombinedInvokerFactory.create(type, Mode.ANY_MATCH, null, -1, exceptions);
+			case CHAIN -> CombinedInvokerFactory.create(type, Mode.CHAIN, null, CombinedInvokerFactory.INFER_THREADED_PARAM, exceptions);
 		};
+	}
+
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, @Nullable Object passValue, EventFactory.ExceptionHandling exceptions) {
+		return CombinedInvokerFactory.create(type, Mode.SHORT_CIRCUIT, passValue, -1, exceptions);
 	}
 
 	public static <T> Event<T> createArrayBacked(Class<? super T> type, Function<T[], T> invokerFactory) {

@@ -170,6 +170,11 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
+	 * The threaded parameter of {@link Mode#CHAIN}, when it is the only parameter of the return type of the listener method.
+	 */
+	public static final int INFER_THREADED_PARAM = -2;
+
+	/**
 	 * Create the invoker factory of an event.
 	 *
 	 * @throws IllegalArgumentException if the listener interface or the combination are invalid.
@@ -199,13 +204,43 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		}
 
 		if (found == null) throw new IllegalArgumentException(type.getName() + " has no abstract method");
-		validate(type, found, mode, passValue, threadedParam);
+		int param = mode == Mode.CHAIN && threadedParam == INFER_THREADED_PARAM ? inferThreadedParam(type, found) : threadedParam;
+		validate(type, found, mode, passValue, param);
 
 		try {
-			return new CombinedInvokerFactory<>(type, found, mode, passValue, threadedParam, exceptions, MethodHandles.privateLookupIn(type, MethodHandles.lookup()));
+			return new CombinedInvokerFactory<>(type, found, mode, passValue, param, exceptions, MethodHandles.privateLookupIn(type, MethodHandles.lookup()));
 		} catch (IllegalAccessException | RuntimeException e) {
 			throw new IllegalArgumentException(type.getName() + " is not accessible to Fabric API, for example because its module does not open its package", e);
 		}
+	}
+
+	/**
+	 * The index of the only parameter of the listener method with its return type, which receives the result of the previous listener.
+	 *
+	 * @throws IllegalArgumentException if there is not exactly one.
+	 */
+	private static int inferThreadedParam(Class<?> type, Method method) {
+		Class<?> ret = method.getReturnType();
+		Class<?>[] params = method.getParameterTypes();
+		String where = type.getName() + "." + method.getName();
+		int found = -1;
+
+		for (int i = 0; i < params.length; i++) {
+			if (params[i] != ret) continue;
+
+			if (found >= 0) {
+				throw new IllegalArgumentException(where + " has several parameters of its return type " + ret.getName()
+						+ ", so CHAIN cannot tell which one receives the result of the previous listener");
+			}
+
+			found = i;
+		}
+
+		if (ret == void.class || found < 0) {
+			throw new IllegalArgumentException(where + " needs a parameter of its return type " + ret.getName() + " for CHAIN");
+		}
+
+		return found;
 	}
 
 	private static void validate(Class<?> type, Method method, Mode mode, @Nullable Object pass, int threadedParam) {
