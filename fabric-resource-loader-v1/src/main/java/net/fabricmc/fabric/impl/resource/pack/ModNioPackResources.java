@@ -31,7 +31,6 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -317,6 +316,6 @@ public class ModNioPackResources implements PackResources, ModPackResources {
 	}
 
 	private static String getFilename(PackType type, Identifier id) {
-		return String.format(Locale.ROOT, "%s/%s/%s", type.getDirectory(), id.getNamespace(), id.getPath());
+		return type.getDirectory() + "/" + id.getNamespace() + "/" + id.getPath();
 	}
 }
