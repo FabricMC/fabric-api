@@ -39,17 +39,13 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 @Mixin(ChatListener.class)
 abstract class ChatListenerMixin {
 	@Inject(method = "showMessageToPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;getChat()Lnet/minecraft/client/gui/components/ChatComponent;", ordinal = 0), cancellable = true)
-	private void fabric_onSignedChatMessage(ChatType.Bound boundChatType, PlayerChatMessage message, Component decorated, GameProfile sender, boolean onlyShowSecureChat, Instant receptionTimestamp, CallbackInfoReturnable<Boolean> cir) {
-		fabric_onChatMessage(decorated, message, sender, boundChatType, receptionTimestamp, cir);
+	private void fabric_onSignedChatMessage(ChatType.Bound boundChatType, PlayerChatMessage message, Component displayedContent, GameProfile sender, boolean onlyShowSecureChat, Instant receptionTimestamp, CallbackInfoReturnable<Boolean> cir, @Local(name = "decoratedMessage") Component decoratedMessage) {
+		fabric_onChatMessage(decoratedMessage, message, sender, boundChatType, receptionTimestamp, cir);
 	}
 
 	@Inject(method = "showMessageToPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;getChat()Lnet/minecraft/client/gui/components/ChatComponent;", ordinal = 1), cancellable = true)
-	private void fabric_onFilteredSignedChatMessage(ChatType.Bound boundChatType, PlayerChatMessage message, Component decorated, GameProfile sender, boolean onlyShowSecureChat, Instant receptionTimestamp, CallbackInfoReturnable<Boolean> cir) {
-		Component filtered = message.filterMask().applyWithFormatting(message.signedContent());
-
-		if (filtered != null) {
-			fabric_onChatMessage(boundChatType.decorate(filtered), message, sender, boundChatType, receptionTimestamp, cir);
-		}
+	private void fabric_onFilteredSignedChatMessage(ChatType.Bound boundChatType, PlayerChatMessage message, Component displayedContent, GameProfile sender, boolean onlyShowSecureChat, Instant receptionTimestamp, CallbackInfoReturnable<Boolean> cir, @Local(name = "filteredContent") Component filteredContent) {
+		fabric_onChatMessage(boundChatType.decorate(filteredContent), message, sender, boundChatType, receptionTimestamp, cir);
 	}
 
 	@Inject(method = "lambda$handleDisguisedChatMessage$0", at = @At("HEAD"), cancellable = true)
