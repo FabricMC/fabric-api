@@ -18,6 +18,8 @@ package net.fabricmc.fabric.api.event;
 
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
+
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.impl.base.event.EventFactoryImpl;
@@ -29,13 +31,184 @@ public final class EventFactory {
 	private EventFactory() { }
 
 	/**
+	 * How the listeners of an event created with {@link #create(Class, Behavior)} are called, and their results combined.
+	 * Fabric API generates the invoker from the behavior and the method of the listener interface,
+	 * which must be the only abstract one.
+	 */
+	public enum Behavior {
+		/**
+		 * Call every listener in order. For listener methods returning {@code void}.
+		 */
+		INVOKE_ALL,
+		/**
+		 * Call the listeners in order until one returns something other than {@code null}, which is returned.
+		 * Returns {@code null} if all listeners returned {@code null}, or if there are none.
+		 * For listener methods returning a reference type.
+		 */
+		FIRST_NON_NULL,
+		/**
+		 * Call the listeners in order until one returns {@code false}, which is returned.
+		 * Returns {@code true} if all listeners returned {@code true}, or if there are none.
+		 * For listener methods returning {@code boolean}, typically "allow" events.
+		 */
+		STOP_ON_FALSE,
+		/**
+		 * Call the listeners in order until one returns {@code true}, which is returned.
+		 * Returns {@code false} if all listeners returned {@code false}, or if there are none.
+		 * For listener methods returning {@code boolean}, typically "cancel" or "handled" events.
+		 */
+		STOP_ON_TRUE,
+		/**
+		 * Call <b>every</b> listener, and return whether all of them returned {@code true} ({@code true} if there are none).
+		 * Unlike {@link #STOP_ON_FALSE}, listeners are still called after one returned {@code false}.
+		 * For listener methods returning {@code boolean}.
+		 */
+		ALL_TRUE,
+		/**
+		 * Call <b>every</b> listener, and return whether any of them returned {@code true} ({@code false} if there are none).
+		 * Unlike {@link #STOP_ON_TRUE}, listeners are still called after one returned {@code true}.
+		 * For listener methods returning {@code boolean}.
+		 */
+		ANY_TRUE,
+		/**
+		 * Pass the result of each listener to the next one, and return the result of the last one.
+		 * The result is passed as the only parameter of the same type as the result, which with no listeners is returned unchanged.
+		 * For listener methods with exactly one parameter of their return type, like {@code Model modify(Model model, Context context)}.
+		 *
+		 * <pre>{@code
+		 * for (Listener listener : listeners) model = listener.modify(model, context);
+		 * return model;
+		 * }</pre>
+		 */
+		CHAIN
+	}
+
+	/**
+	 * What an event created with {@link #create(Class, Behavior, ExceptionHandling)} does when a listener throws.
+	 * Only {@link Exception}s are handled, including checked ones thrown by non-Java code; {@link Error}s always propagate.
+	 * A listener that threw is skipped: the remaining listeners are called and combined as if it had not been registered.
+	 */
+	public enum ExceptionHandling {
+		/**
+		 * The exception propagates to the caller of the invoker, and the remaining listeners are not called. The default.
+		 */
+		PROPAGATE,
+		/**
+		 * The exception is ignored.
+		 */
+		SUPPRESS,
+		/**
+		 * The exception is logged as an error.
+		 */
+		SUPPRESS_AND_LOG,
+		/**
+		 * Once the invoker is done, the first exception is rethrown, with the later ones
+		 * {@linkplain Throwable#addSuppressed(Throwable) added as suppressed}.
+		 */
+		ADD_SUPPRESSED
+	}
+
+	/**
+	 * Create an Event instance that calls every listener in order. For listener interfaces with a single {@code void} method.
+	 *
+	 * <p>Same as {@link #create(Class, Behavior) create(type, Behavior.INVOKE_ALL)}.
+	 *
+	 * @param type The listener interface. For a generic listener interface, cast the class literal:
+	 *             {@code (Class<MyCallback<Integer>>) (Class<?>) MyCallback.class}.
+	 * @param <T>  The listener type.
+	 * @return The Event instance.
+	 * @throws IllegalArgumentException if the listener interface does not have a single abstract {@code void} method, or is not accessible to Fabric API.
+	 */
+	public static <T> Event<T> create(Class<T> type) {
+		return create(type, Behavior.INVOKE_ALL);
+	}
+
+	/**
+	 * Create an Event instance whose listeners are called and combined as described by the {@code behavior}.
+	 * For listener interfaces with a single abstract method.
+	 *
+	 * <p>Fabric API generates the invoker, and replaces it with one that calls each listener from its own call site,
+	 * which the JIT can inline, once listeners are registered. Use {@link #createArrayBacked(Class, Function)}
+	 * for anything that does not fit one of the behaviors.
+	 *
+	 * @param type     The listener interface.
+	 * @param behavior How the listeners are called, and their results combined.
+	 * @param <T>      The listener type.
+	 * @return The Event instance.
+	 * @throws IllegalArgumentException if the method of the listener interface does not fit the {@code behavior}, or is not accessible to Fabric API.
+	 */
+	public static <T> Event<T> create(Class<T> type, Behavior behavior) {
+		return create(type, behavior, ExceptionHandling.PROPAGATE);
+	}
+
+	/**
+	 * Like {@link #create(Class, Behavior)}, with a choice of what happens when a listener throws an exception.
+	 *
+	 * @param type       The listener interface.
+	 * @param behavior   How the listeners are called, and their results combined.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The Event instance.
+	 * @throws IllegalArgumentException if the method of the listener interface does not fit the {@code behavior}, or is not accessible to Fabric API.
+	 */
+	public static <T> Event<T> create(Class<T> type, Behavior behavior, ExceptionHandling exceptions) {
+		return createArrayBacked(type, invoker(type, behavior, exceptions));
+	}
+
+	/**
+	 * The invoker factory that Fabric API generates for a listener interface, a {@code behavior} and {@code exceptions},
+	 * to pass to the other factory methods, like {@link #createWithPhases(Class, Function, Identifier...)}.
+	 * The event then gets the same generated invoker as with {@link #create(Class, Behavior, ExceptionHandling)}.
+	 * Anywhere else, it is a regular invoker factory. It can be shared by several events of the same listener interface.
+	 *
+	 * @param type       The listener interface.
+	 * @param behavior   How the listeners are called, and their results combined.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the method of the listener interface does not fit the {@code behavior}, or is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invoker(Class<T> type, Behavior behavior, ExceptionHandling exceptions) {
+		return EventFactoryImpl.invoker(type, behavior, exceptions);
+	}
+
+	/**
+	 * The invoker factory that Fabric API generates for a listener interface whose listeners are called in order until one
+	 * returns something other than {@code passValue}, which is returned. Returns {@code passValue} if all listeners returned it,
+	 * or if there are none. Results are compared by identity ({@code !=}), so {@code passValue} is typically a constant,
+	 * like {@code EventResult.PASS}. For listener methods returning a reference type.
+	 *
+	 * <pre>{@code
+	 * for (Listener listener : listeners) {
+	 *     Result result = listener.call(args);
+	 *     if (result != passValue) return result;
+	 * }
+	 * return passValue;
+	 * }</pre>
+	 *
+	 * <p>Like {@link #invoker}, pass it to the other factory methods, like {@link #createArrayBacked(Class, Function)}.
+	 *
+	 * @param type       The listener interface.
+	 * @param passValue  The result that lets the next listener run.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method returns a primitive, if {@code passValue} is not an instance of its
+	 *                                  return type, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, @Nullable Object passValue, ExceptionHandling exceptions) {
+		return EventFactoryImpl.invokerUntil(type, passValue, exceptions);
+	}
+
+	/**
 	 * Create an "array-backed" Event instance.
 	 *
-	 * <p>If your factory simply delegates to the listeners without adding custom behavior,
-	 * consider using {@linkplain #createArrayBacked(Class, Object, Function) the other overload}
-	 * if performance of this event is critical.
+	 * <p>If the listeners are only combined in a common way, like calling all of them or stopping at the first
+	 * {@code false}, use {@link #create(Class, Behavior)} instead: Fabric API then generates an invoker
+	 * that is several times faster when there are several listeners.
 	 *
-	 * @param type           The listener class type.
+	 * @param type           The listener class type. This is a {@code Class<? super T>} only for backwards compatibility,
+	 *                       always pass a {@code Class<T>}. The invoker factory is given an array of this type.
 	 * @param invokerFactory The invoker factory, combining multiple listeners into one instance.
 	 * @param <T>            The listener type.
 	 * @return The Event instance.
@@ -90,7 +263,10 @@ public final class EventFactory {
 	 *
 	 * <p>Refer to {@link Event#addPhaseOrdering} for an explanation of event phases.
 	 *
-	 * @param type           The listener class type.
+	 * <p>For the generated invoker of {@link #create(Class, Behavior, ExceptionHandling)}, pass the {@link #invoker} as the invoker factory.
+	 *
+	 * @param type           The listener class type. This is a {@code Class<? super T>} only for backwards compatibility,
+	 *                       always pass a {@code Class<T>}.
 	 * @param invokerFactory The invoker factory, combining multiple listeners into one instance.
 	 * @param defaultPhases  The default phases of this event, in the correct order. Must contain {@link Event#DEFAULT_PHASE}.
 	 * @param <T>            The listener type.
@@ -102,10 +278,7 @@ public final class EventFactory {
 
 		Event<T> event = createArrayBacked(type, invokerFactory);
 
-		for (int i = 1; i < defaultPhases.length; ++i) {
-			event.addPhaseOrdering(defaultPhases[i-1], defaultPhases[i]);
-		}
-
+		EventFactoryImpl.addDefaultPhases(event, defaultPhases);
 		return event;
 	}
 
