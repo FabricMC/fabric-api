@@ -49,14 +49,7 @@ public final class BlockTransformerEvents {
 	 * {@link BlockTransformerHelper} or extending the {@linkplain net.minecraft.tags.BlockTags relevant block tags}
 	 * through your mod's data pack instead.
 	 */
-	public static final Event<BlockTransformerEvents.Modify> MODIFY = EventFactory.createArrayBacked(
-			BlockTransformerEvents.Modify.class,
-			callbacks -> (key, transforms, source, registries) -> {
-				for (BlockTransformerEvents.Modify callback : callbacks) {
-					callback.modify(key, transforms, source, registries);
-				}
-			}
-	);
+	public static final Event<BlockTransformerEvents.Modify> MODIFY = EventFactory.create(BlockTransformerEvents.Modify.class);
 
 	@FunctionalInterface
 	public interface Modify {

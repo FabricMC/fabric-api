@@ -30,11 +30,7 @@ public interface ItemTooltipCallback {
 	/**
 	 * Fired after the game has appended all base tooltip lines to the list.
 	 */
-	Event<ItemTooltipCallback> EVENT = EventFactory.createArrayBacked(ItemTooltipCallback.class, callbacks -> (stack, context, type, lines) -> {
-		for (ItemTooltipCallback callback : callbacks) {
-			callback.getTooltip(stack, context, type, lines);
-		}
-	});
+	Event<ItemTooltipCallback> EVENT = EventFactory.create(ItemTooltipCallback.class);
 
 	/**
 	 * Called when an item stack's tooltip is rendered. Text added to {@code lines} will be

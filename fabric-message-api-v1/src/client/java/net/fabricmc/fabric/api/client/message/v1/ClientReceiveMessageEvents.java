@@ -44,15 +44,7 @@ public final class ClientReceiveMessageEvents {
 	 * the remaining listeners will be called (if any), and
 	 * {@link #CHAT_CANCELED} will be triggered instead of {@link #CHAT}.
 	 */
-	public static final Event<AllowChat> ALLOW_CHAT = EventFactory.createArrayBacked(AllowChat.class, listeners -> (message, playerChatMessage, sender, boundChatType, timeStamp) -> {
-		boolean allow = true;
-
-		for (AllowChat listener : listeners) {
-			allow &= listener.allowReceiveChatMessage(message, playerChatMessage, sender, boundChatType, timeStamp);
-		}
-
-		return allow;
-	});
+	public static final Event<AllowChat> ALLOW_CHAT = EventFactory.create(AllowChat.class, EventFactory.Behavior.ALL_TRUE);
 
 	/**
 	 * An event triggered when the client receives a game message,
@@ -68,15 +60,7 @@ public final class ClientReceiveMessageEvents {
 	 * {@link net.minecraft.client.player.LocalPlayer#sendSystemMessage(Component) LocalPlayer.sendSystemMessage(message)} or
 	 * {@link net.minecraft.client.player.LocalPlayer#sendOverlayMessage(Component) LocalPlayer.sendOverlayMessage(message)}.
 	 */
-	public static final Event<AllowGame> ALLOW_GAME = EventFactory.createArrayBacked(AllowGame.class, listeners -> (message, overlay) -> {
-		boolean allow = true;
-
-		for (AllowGame listener : listeners) {
-			allow &= listener.allowReceiveGameMessage(message, overlay);
-		}
-
-		return allow;
-	});
+	public static final Event<AllowGame> ALLOW_GAME = EventFactory.create(AllowGame.class, EventFactory.Behavior.ALL_TRUE);
 
 	/**
 	 * An event triggered when the client receives a game message,
@@ -88,13 +72,7 @@ public final class ClientReceiveMessageEvents {
 	 * <p>Overlay is whether the message will be displayed in the action bar.
 	 * Use {@link #ALLOW_GAME to toggle overlay}.
 	 */
-	public static final Event<ModifyGame> MODIFY_GAME = EventFactory.createArrayBacked(ModifyGame.class, listeners -> (message, overlay) -> {
-		for (ModifyGame listener : listeners) {
-			message = listener.modifyReceivedGameMessage(message, overlay);
-		}
-
-		return message;
-	});
+	public static final Event<ModifyGame> MODIFY_GAME = EventFactory.create(ModifyGame.class, EventFactory.Behavior.CHAIN);
 
 	/**
 	 * An event triggered when the client receives a chat message,
@@ -105,11 +83,7 @@ public final class ClientReceiveMessageEvents {
 	 * <p>If mods want to modify the message, they should use {@link #ALLOW_CHAT}
 	 * and manually add the new message to the chat hud using {@link ChatComponent#addPlayerMessage(Component, net.minecraft.network.chat.MessageSignature, net.minecraft.client.gui.components.GuiMessageTag)}
 	 */
-	public static final Event<Chat> CHAT = EventFactory.createArrayBacked(Chat.class, listeners -> (message, playerChatMessage, sender, boundChatType, timeStamp) -> {
-		for (Chat listener : listeners) {
-			listener.onReceiveChatMessage(message, playerChatMessage, sender, boundChatType, timeStamp);
-		}
-	});
+	public static final Event<Chat> CHAT = EventFactory.create(Chat.class);
 
 	/**
 	 * An event triggered when the client receives a game message,
@@ -120,31 +94,19 @@ public final class ClientReceiveMessageEvents {
 	 * <p>Overlay is whether the message will be displayed in the action bar.
 	 * Use {@link #ALLOW_GAME to toggle overlay}.
 	 */
-	public static final Event<Game> GAME = EventFactory.createArrayBacked(Game.class, listeners -> (message, overlay) -> {
-		for (Game listener : listeners) {
-			listener.onReceiveGameMessage(message, overlay);
-		}
-	});
+	public static final Event<Game> GAME = EventFactory.create(Game.class);
 
 	/**
 	 * An event triggered when receiving a chat message is canceled with {@link #ALLOW_CHAT}.
 	 */
-	public static final Event<ChatCanceled> CHAT_CANCELED = EventFactory.createArrayBacked(ChatCanceled.class, listeners -> (message, playerChatMessage, sender, boundChatType, timeStamp) -> {
-		for (ChatCanceled listener : listeners) {
-			listener.onReceiveChatMessageCanceled(message, playerChatMessage, sender, boundChatType, timeStamp);
-		}
-	});
+	public static final Event<ChatCanceled> CHAT_CANCELED = EventFactory.create(ChatCanceled.class);
 
 	/**
 	 * An event triggered when receiving a game message is canceled with {@link #ALLOW_GAME}.
 	 *
 	 * <p>Overlay is whether the message would have been displayed in the action bar.
 	 */
-	public static final Event<GameCanceled> GAME_CANCELED = EventFactory.createArrayBacked(GameCanceled.class, listeners -> (message, overlay) -> {
-		for (GameCanceled listener : listeners) {
-			listener.onReceiveGameMessageCanceled(message, overlay);
-		}
-	});
+	public static final Event<GameCanceled> GAME_CANCELED = EventFactory.create(GameCanceled.class);
 
 	/**
 	 * An event triggered when the client receives a title from the server, before the HUD is updated.
@@ -153,15 +115,7 @@ public final class ClientReceiveMessageEvents {
 	 * <p>All listeners are called. If any listener returns {@code false},
 	 * {@link #TITLE_CANCELED} is triggered instead of {@link #MODIFY_TITLE} and {@link #TITLE}.
 	 */
-	public static final Event<AllowTitle> ALLOW_TITLE = EventFactory.createArrayBacked(AllowTitle.class, listeners -> title -> {
-		boolean allow = true;
-
-		for (AllowTitle listener : listeners) {
-			allow &= listener.allowReceiveTitle(title);
-		}
-
-		return allow;
-	});
+	public static final Event<AllowTitle> ALLOW_TITLE = EventFactory.create(AllowTitle.class, EventFactory.Behavior.ALL_TRUE);
 
 	/**
 	 * An event triggered to modify a title received from the server, before the HUD is updated.
@@ -169,13 +123,7 @@ public final class ClientReceiveMessageEvents {
 	 * Each listener receives the title returned by the previous listener.
 	 * Use {@link #TITLE} if not modifying the title.
 	 */
-	public static final Event<ModifyTitle> MODIFY_TITLE = EventFactory.createArrayBacked(ModifyTitle.class, listeners -> title -> {
-		for (ModifyTitle listener : listeners) {
-			title = listener.modifyReceivedTitle(title);
-		}
-
-		return title;
-	});
+	public static final Event<ModifyTitle> MODIFY_TITLE = EventFactory.create(ModifyTitle.class, EventFactory.Behavior.CHAIN);
 
 	/**
 	 * An event triggered when the client receives a title from the server, before the HUD is updated.
@@ -183,21 +131,13 @@ public final class ClientReceiveMessageEvents {
 	 * {@linkplain #ALLOW_TITLE the title is blocked}.
 	 * Mods can use this to listen to the title.
 	 */
-	public static final Event<Title> TITLE = EventFactory.createArrayBacked(Title.class, listeners -> title -> {
-		for (Title listener : listeners) {
-			listener.onReceiveTitle(title);
-		}
-	});
+	public static final Event<Title> TITLE = EventFactory.create(Title.class);
 
 	/**
 	 * An event triggered when receiving a title is canceled with {@link #ALLOW_TITLE}.
 	 * Receives the original title from the server.
 	 */
-	public static final Event<TitleCanceled> TITLE_CANCELED = EventFactory.createArrayBacked(TitleCanceled.class, listeners -> title -> {
-		for (TitleCanceled listener : listeners) {
-			listener.onReceiveTitleCanceled(title);
-		}
-	});
+	public static final Event<TitleCanceled> TITLE_CANCELED = EventFactory.create(TitleCanceled.class);
 
 	/**
 	 * An event triggered when the client receives a subtitle from the server, before the HUD is updated.
@@ -206,15 +146,7 @@ public final class ClientReceiveMessageEvents {
 	 * <p>All listeners are called. If any listener returns {@code false},
 	 * {@link #SUBTITLE_CANCELED} is triggered instead of {@link #MODIFY_SUBTITLE} and {@link #SUBTITLE}.
 	 */
-	public static final Event<AllowSubtitle> ALLOW_SUBTITLE = EventFactory.createArrayBacked(AllowSubtitle.class, listeners -> subtitle -> {
-		boolean allow = true;
-
-		for (AllowSubtitle listener : listeners) {
-			allow &= listener.allowReceiveSubtitle(subtitle);
-		}
-
-		return allow;
-	});
+	public static final Event<AllowSubtitle> ALLOW_SUBTITLE = EventFactory.create(AllowSubtitle.class, EventFactory.Behavior.ALL_TRUE);
 
 	/**
 	 * An event triggered to modify a subtitle received from the server, before the HUD is updated.
@@ -222,13 +154,7 @@ public final class ClientReceiveMessageEvents {
 	 * Each listener receives the subtitle returned by the previous listener.
 	 * Use {@link #SUBTITLE} if not modifying the subtitle.
 	 */
-	public static final Event<ModifySubtitle> MODIFY_SUBTITLE = EventFactory.createArrayBacked(ModifySubtitle.class, listeners -> subtitle -> {
-		for (ModifySubtitle listener : listeners) {
-			subtitle = listener.modifyReceivedSubtitle(subtitle);
-		}
-
-		return subtitle;
-	});
+	public static final Event<ModifySubtitle> MODIFY_SUBTITLE = EventFactory.create(ModifySubtitle.class, EventFactory.Behavior.CHAIN);
 
 	/**
 	 * An event triggered when the client receives a subtitle from the server, before the HUD is updated.
@@ -236,31 +162,19 @@ public final class ClientReceiveMessageEvents {
 	 * {@linkplain #ALLOW_SUBTITLE the subtitle is blocked}.
 	 * Mods can use this to listen to the subtitle.
 	 */
-	public static final Event<Subtitle> SUBTITLE = EventFactory.createArrayBacked(Subtitle.class, listeners -> subtitle -> {
-		for (Subtitle listener : listeners) {
-			listener.onReceiveSubtitle(subtitle);
-		}
-	});
+	public static final Event<Subtitle> SUBTITLE = EventFactory.create(Subtitle.class);
 
 	/**
 	 * An event triggered when receiving a subtitle is canceled with {@link #ALLOW_SUBTITLE}.
 	 * Receives the original subtitle from the server.
 	 */
-	public static final Event<SubtitleCanceled> SUBTITLE_CANCELED = EventFactory.createArrayBacked(SubtitleCanceled.class, listeners -> subtitle -> {
-		for (SubtitleCanceled listener : listeners) {
-			listener.onReceiveSubtitleCanceled(subtitle);
-		}
-	});
+	public static final Event<SubtitleCanceled> SUBTITLE_CANCELED = EventFactory.create(SubtitleCanceled.class);
 
 	/**
 	 * An event triggered when the server requests that titles and subtitles be cleared,
 	 * before the HUD is updated. This is not triggered when a title expires or is cleared locally.
 	 */
-	public static final Event<ClearTitles> CLEAR_TITLES = EventFactory.createArrayBacked(ClearTitles.class, listeners -> resetTimes -> {
-		for (ClearTitles listener : listeners) {
-			listener.onClearTitles(resetTimes);
-		}
-	});
+	public static final Event<ClearTitles> CLEAR_TITLES = EventFactory.create(ClearTitles.class);
 
 	@FunctionalInterface
 	public interface AllowChat {

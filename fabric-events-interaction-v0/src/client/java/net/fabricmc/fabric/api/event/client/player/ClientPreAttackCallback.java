@@ -39,18 +39,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * {@link net.minecraft.world.item.ItemCooldowns} can be used for custom item cooldown handling.
  */
 public interface ClientPreAttackCallback {
-	Event<ClientPreAttackCallback> EVENT = EventFactory.createArrayBacked(
-			ClientPreAttackCallback.class,
-			(listeners) -> (client, player, clickCount) -> {
-				for (ClientPreAttackCallback event : listeners) {
-					if (event.onClientPlayerPreAttack(client, player, clickCount)) {
-						return true;
-					}
-				}
-
-				return false;
-			}
-	);
+	Event<ClientPreAttackCallback> EVENT = EventFactory.create(ClientPreAttackCallback.class, EventFactory.Behavior.STOP_ON_TRUE);
 
 	/**
 	 * @param player the client player

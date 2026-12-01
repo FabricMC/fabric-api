@@ -36,36 +36,12 @@ public interface ItemEvents {
 	/**
 	 * Callback that runs when {@link Item#useOn(UseOnContext)} is called within {@link ItemStack#useOn(UseOnContext)}.
 	 */
-	Event<UseOnCallback> USE_ON = EventFactory.createArrayBacked(UseOnCallback.class,
-			(listeners) -> (useOnContext) -> {
-				for (UseOnCallback event : listeners) {
-					InteractionResult result = event.useOn(useOnContext);
-
-					if (result != null) {
-						return result;
-					}
-				}
-
-				return null;
-			}
-	);
+	Event<UseOnCallback> USE_ON = EventFactory.create(UseOnCallback.class, EventFactory.Behavior.FIRST_NON_NULL);
 
 	/**
 	 * Callback that runs when {@link Item#use(Level, Player, InteractionHand)} is called within {@link ItemStack#use(Level, Player, InteractionHand)}.
 	 */
-	Event<UseCallback> USE = EventFactory.createArrayBacked(UseCallback.class,
-			(listeners) -> (level, player, interactionHand) -> {
-				for (UseCallback event : listeners) {
-					InteractionResult result = event.use(level, player, interactionHand);
-
-					if (result != null) {
-						return result;
-					}
-				}
-
-				return null;
-			}
-	);
+	Event<UseCallback> USE = EventFactory.create(UseCallback.class, EventFactory.Behavior.FIRST_NON_NULL);
 
 	@FunctionalInterface
 	interface UseOnCallback {

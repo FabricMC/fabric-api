@@ -37,16 +37,7 @@ public final class ParticleRenderEvents {
 	 * <p>The default return value of this event is {@code true}. If any callback returns {@code false} for a given call,
 	 * further iteration will be canceled and the event invoker will return {@code false}.
 	 */
-	public static final Event<AllowTerrainParticleTint> ALLOW_TERRAIN_PARTICLE_TINT = EventFactory.createArrayBacked(
-			AllowTerrainParticleTint.class, callbacks -> (state, level, pos) -> {
-				for (AllowTerrainParticleTint callback : callbacks) {
-					if (!callback.allowTerrainParticleTint(state, level, pos)) {
-						return false;
-					}
-				}
-
-				return true;
-			});
+	public static final Event<AllowTerrainParticleTint> ALLOW_TERRAIN_PARTICLE_TINT = EventFactory.create(AllowTerrainParticleTint.class, EventFactory.Behavior.STOP_ON_FALSE);
 
 	@FunctionalInterface
 	public interface AllowTerrainParticleTint {

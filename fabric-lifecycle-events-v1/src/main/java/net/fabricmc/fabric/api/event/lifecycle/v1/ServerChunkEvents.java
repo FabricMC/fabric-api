@@ -40,11 +40,7 @@ public final class ServerChunkEvents {
 	 *
 	 * @see ServerChunkEvents#FULL_CHUNK_STATUS_CHANGE
 	 */
-	public static final Event<ServerChunkEvents.Load> CHUNK_LOAD = EventFactory.createArrayBacked(ServerChunkEvents.Load.class, callbacks -> (serverLevel, chunk, generated) -> {
-		for (Load callback : callbacks) {
-			callback.onChunkLoad(serverLevel, chunk, generated);
-		}
-	});
+	public static final Event<ServerChunkEvents.Load> CHUNK_LOAD = EventFactory.create(ServerChunkEvents.Load.class);
 
 	/**
 	 * Called when a newly generated chunk is loaded into a ServerLevel.
@@ -54,11 +50,7 @@ public final class ServerChunkEvents {
 	 * @deprecated use {@link ServerChunkEvents#CHUNK_LOAD} directly instead
 	 */
 	@Deprecated
-	public static final Event<ServerChunkEvents.Generate> CHUNK_GENERATE = EventFactory.createArrayBacked(ServerChunkEvents.Generate.class, callbacks -> (serverLevel, chunk) -> {
-		for (Generate callback : callbacks) {
-			callback.onChunkGenerate(serverLevel, chunk);
-		}
-	});
+	public static final Event<ServerChunkEvents.Generate> CHUNK_GENERATE = EventFactory.create(ServerChunkEvents.Generate.class);
 
 	/**
 	 * Called when a chunk is unloaded from a ServerLevel.
@@ -69,11 +61,7 @@ public final class ServerChunkEvents {
 	 * (and not immediately when the chunk becomes inaccessible). To know when a chunk first becomes inaccessible, see
 	 * {@link ServerChunkEvents#FULL_CHUNK_STATUS_CHANGE}.
 	 */
-	public static final Event<ServerChunkEvents.Unload> CHUNK_UNLOAD = EventFactory.createArrayBacked(ServerChunkEvents.Unload.class, callbacks -> (serverLevel, chunk) -> {
-		for (Unload callback : callbacks) {
-			callback.onChunkUnload(serverLevel, chunk);
-		}
-	});
+	public static final Event<ServerChunkEvents.Unload> CHUNK_UNLOAD = EventFactory.create(ServerChunkEvents.Unload.class);
 
 	/**
 	 * Called when a chunk's actual ticking behavior is about to align with its updated {@link FullChunkStatus}.
@@ -86,11 +74,7 @@ public final class ServerChunkEvents {
 	 * <li>When transitioning from {@link FullChunkStatus#INACCESSIBLE} to {@link FullChunkStatus#FULL}, calling {@link ServerChunkCache#getChunkFuture(int, int, ChunkStatus, boolean)} to fetch the current chunk at {@link ChunkStatus#FULL} status results in undefined behavior.</li>
 	 * </ul>
 	 */
-	public static final Event<FullChunkStatusChange> FULL_CHUNK_STATUS_CHANGE = EventFactory.createArrayBacked(FullChunkStatusChange.class, (level, chunk, oldChunkStatus, newChunkStatus) -> { }, callbacks -> (serverLevel, chunk, oldChunkStatus, newChunkStatus) -> {
-		for (FullChunkStatusChange callback : callbacks) {
-			callback.onFullChunkStatusChange(serverLevel, chunk, oldChunkStatus, newChunkStatus);
-		}
-	});
+	public static final Event<FullChunkStatusChange> FULL_CHUNK_STATUS_CHANGE = EventFactory.create(FullChunkStatusChange.class);
 
 	@FunctionalInterface
 	public interface Load {

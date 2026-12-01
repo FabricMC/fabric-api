@@ -27,15 +27,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * Holds events related to flowing fluids.
  */
 public final class FluidFlowEvents {
-	public static final Event<Allow> ALLOW = EventFactory.createArrayBacked(Allow.class, fluidFlowInteractionEvents -> (fluid, level, fluidPosition) -> {
-		for (Allow event : fluidFlowInteractionEvents) {
-			if (!event.allowFlow(fluid, level, fluidPosition)) {
-				return false;
-			}
-		}
-
-		return true;
-	});
+	public static final Event<Allow> ALLOW = EventFactory.create(Allow.class, EventFactory.Behavior.STOP_ON_FALSE);
 
 	/**
 	 * Callback for when any fluid tries to flow or has a neighbor update.

@@ -31,13 +31,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * {@link net.minecraft.client.renderer.block.BlockModelResolver}.
  */
 public interface BuiltInBlockModelsCallback {
-	Event<BuiltInBlockModelsCallback> EVENT = EventFactory.createArrayBacked(
-			BuiltInBlockModelsCallback.class,
-			listeners -> builder -> {
-				for (BuiltInBlockModelsCallback listener : listeners) {
-					listener.createBlockModels(builder);
-				}
-			});
+	Event<BuiltInBlockModelsCallback> EVENT = EventFactory.create(BuiltInBlockModelsCallback.class);
 
 	/**
 	 * @param builder the block models builder instance

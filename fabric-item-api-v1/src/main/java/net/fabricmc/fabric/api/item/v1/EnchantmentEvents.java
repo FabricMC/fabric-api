@@ -51,20 +51,7 @@ public final class EnchantmentEvents {
 	 * @see Enchantment#canEnchant(ItemStack)
 	 * @see FabricItem#canBeEnchantedWith(ItemStack, Holder, EnchantingContext)
 	 */
-	public static final Event<AllowEnchanting> ALLOW_ENCHANTING = EventFactory.createArrayBacked(
-			AllowEnchanting.class,
-			callbacks -> (enchantment, target, context) -> {
-				for (AllowEnchanting callback : callbacks) {
-					TriState result = callback.allowEnchanting(enchantment, target, context);
-
-					if (result != TriState.DEFAULT) {
-						return result;
-					}
-				}
-
-				return TriState.DEFAULT;
-			}
-	);
+	public static final Event<AllowEnchanting> ALLOW_ENCHANTING = EventFactory.createArrayBacked(AllowEnchanting.class, EventFactory.invokerUntil(AllowEnchanting.class, TriState.DEFAULT, EventFactory.ExceptionHandling.PROPAGATE));
 
 	/**
 	 * An event that allows an {@link Enchantment} to be modified without needing to fully override an enchantment.
@@ -81,14 +68,7 @@ public final class EnchantmentEvents {
 	 * @deprecated Use {@link #MODIFY_WITH_LOOKUP} instead, which provides registry access via {@link RegistryOps.RegistryInfoLookup}
 	 */
 	@Deprecated
-	public static final Event<Modify> MODIFY = EventFactory.createArrayBacked(
-			Modify.class,
-			callbacks -> (key, builder, source) -> {
-				for (Modify callback : callbacks) {
-					callback.modify(key, builder, source);
-				}
-			}
-	);
+	public static final Event<Modify> MODIFY = EventFactory.create(Modify.class);
 
 	/**
 	 * An event that allows an {@link Enchantment} to be modified without needing to fully override an enchantment.
@@ -104,14 +84,7 @@ public final class EnchantmentEvents {
 	 *
 	 * <p>This is the preferred replacement for {@link #MODIFY}, providing access to registry information via {@link RegistryOps.RegistryInfoLookup}.
 	 */
-	public static final Event<ModifyWithLookup> MODIFY_WITH_LOOKUP = EventFactory.createArrayBacked(
-			ModifyWithLookup.class,
-			callbacks -> (key, builder, source, registries) -> {
-				for (ModifyWithLookup callback : callbacks) {
-					callback.modify(key, builder, source, registries);
-				}
-			}
-	);
+	public static final Event<ModifyWithLookup> MODIFY_WITH_LOOKUP = EventFactory.create(ModifyWithLookup.class);
 
 	@FunctionalInterface
 	public interface AllowEnchanting {

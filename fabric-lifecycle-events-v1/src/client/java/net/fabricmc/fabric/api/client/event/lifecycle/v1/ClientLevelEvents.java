@@ -29,11 +29,7 @@ public final class ClientLevelEvents {
 	/**
 	 * An event which is called after the client level has been changed.
 	 */
-	public static final Event<AfterClientLevelChange> AFTER_CLIENT_LEVEL_CHANGE = EventFactory.createArrayBacked(AfterClientLevelChange.class, callbacks -> (client, level) -> {
-		for (AfterClientLevelChange callback : callbacks) {
-			callback.afterLevelChange(client, level);
-		}
-	});
+	public static final Event<AfterClientLevelChange> AFTER_CLIENT_LEVEL_CHANGE = EventFactory.create(AfterClientLevelChange.class);
 
 	@FunctionalInterface
 	public interface AfterClientLevelChange {
