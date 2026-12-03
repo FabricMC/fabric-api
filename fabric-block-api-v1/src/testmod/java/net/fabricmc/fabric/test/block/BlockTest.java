@@ -55,8 +55,16 @@ public final class BlockTest implements ModInitializer {
 	public static Block customLadderBlock;
 	public static Block customNonLadderBlock;
 
-	public static final FlowingFluid TEST_FLUID = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MOD_ID, "test_fluid"), new TestFluid());
-	public static final LiquidBlock TEST_FLUID_BLOCK = Registry.register(BuiltInRegistries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "test_fluid"), new LiquidBlock(TEST_FLUID, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "test_fluid")))) {
+	public static final FlowingFluid TEST_LAVA_FLUID = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MOD_ID, "test_lava_fluid"), new TestLavaLikeFluid());
+	public static final LiquidBlock TEST_LAVA_FLUID_BLOCK = Registry.register(BuiltInRegistries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "test_lava_fluid"), new LiquidBlock(TEST_LAVA_FLUID, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "test_fluid")))) {
+	});
+
+	public static final FlowingFluid TEST_PLAIN_FLUID = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MOD_ID, "test_plain_fluid"), new TestPlainFluid());
+	public static final LiquidBlock TEST_PLAIN_FLUID_BLOCK = Registry.register(BuiltInRegistries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "test_plain_fluid"), new LiquidBlock(TEST_PLAIN_FLUID, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "test_fluid")))) {
+	});
+
+	public static final FlowingFluid WATER_LIKE_FLUID = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath(MOD_ID, "water_like_fluid"), new WaterLikeFluid());
+	public static final LiquidBlock WATER_LIKE_FLUID_BLOCK = Registry.register(BuiltInRegistries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "water_like_fluid"), new LiquidBlock(WATER_LIKE_FLUID, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "test_fluid")))) {
 	});
 
 	@Override
@@ -66,7 +74,7 @@ public final class BlockTest implements ModInitializer {
 
 		FluidFlowEvents.ALLOW.register((fluid, level, position) -> {
 			// Check we are the test fluid
-			if (!fluid.is(TEST_FLUID)) return true;
+			if (!fluid.is(TEST_LAVA_FLUID)) return true;
 
 			if (level.getBlockState(position.below()).is(Blocks.PACKED_ICE)) { // Check we are above packed ice
 				level.setBlockAndUpdate(position, Blocks.ICE.defaultBlockState());

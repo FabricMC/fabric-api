@@ -40,14 +40,11 @@ import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.WeatheringCopperFullBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.material.FlowingFluid;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
@@ -60,8 +57,6 @@ import net.fabricmc.fabric.api.registry.LandPathTypeRegistry;
 import net.fabricmc.fabric.api.registry.OxidizableBlocksRegistry;
 import net.fabricmc.fabric.api.registry.VibrationFrequencyRegistry;
 import net.fabricmc.fabric.api.registry.VillagerInteractionRegistries;
-import net.fabricmc.fabric.api.registry.fluid.EntityFluidInteractionRegistry;
-import net.fabricmc.fabric.api.registry.fluid.FluidBehavior;
 
 public final class ContentRegistryTest implements ModInitializer {
 	public static final String MOD_ID = "fabric-content-registries-v0-testmod";
@@ -81,18 +76,6 @@ public final class ContentRegistryTest implements ModInitializer {
 
 	public static final ResourceKey<Block> TEST_OXIDIZING_BLOCK_KEY = ResourceKey.create(Registries.BLOCK, id("test_oxidizing"));
 	public static final ResourceKey<Block> EXPOSED_TEST_OXIDIZING_BLOCK_KEY = ResourceKey.create(Registries.BLOCK, id("exposed_test_oxidizing"));
-
-	public static final FlowingFluid TEST_FLUID = Registry.register(BuiltInRegistries.FLUID, id("test_fluid"), new TestFluid());
-	public static final LiquidBlock TEST_FLUID_BLOCK = Registry.register(BuiltInRegistries.BLOCK, id("test_fluid"), new LiquidBlock(TEST_FLUID, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, id("test_fluid")))) {
-	});
-
-	public static final TagKey<Fluid> TEST_FLUID_KEY = TagKey.create(Registries.FLUID, id("test_fluid"));
-
-	public static final FlowingFluid WATER_LIKE_FLUID = Registry.register(BuiltInRegistries.FLUID, id("water_like_fluid"), new WaterLikeFluid());
-	public static final LiquidBlock WATER_LIKE_FLUID_BLOCK = Registry.register(BuiltInRegistries.BLOCK, id("water_like_fluid"), new LiquidBlock(WATER_LIKE_FLUID, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, id("test_fluid")))) {
-	});
-
-	public static final TagKey<Fluid> WATER_LIKE_FLUID_KEY = TagKey.create(Registries.FLUID, id("water_like"));
 
 	@Override
 	public void onInitialize() {
@@ -180,13 +163,6 @@ public final class ContentRegistryTest implements ModInitializer {
 			// expected behavior
 			LOGGER.info("VibrationFrequencyRegistry test passed!");
 		}
-
-		EntityFluidInteractionRegistry.register(TEST_FLUID_KEY, FluidBehavior.simple()
-				.allowBoats(true).allowMovingDown(true).allowSwimming(false).enableDrowning(false)
-				.gravityMultiplier(-0.25f).makeMobsFloat(true).flowingPushScale(-0.02f)
-				.movementSpeed(0.02f).movementSlowdown(0.8f, 0.6f).fallDistanceModifier(0.8f).build());
-
-		EntityFluidInteractionRegistry.register(WATER_LIKE_FLUID_KEY, FluidBehavior.WATER_LIKE);
 	}
 
 	public static class TestEventBlock extends Block {
