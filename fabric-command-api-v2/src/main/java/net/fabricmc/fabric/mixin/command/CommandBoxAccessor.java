@@ -16,9 +16,12 @@
 
 package net.fabricmc.fabric.mixin.command;
 
+import java.util.function.Predicate;
+
 import com.mojang.brigadier.CommandDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 import net.minecraft.commands.CommandBox;
 import net.minecraft.commands.ParseContext;
@@ -27,4 +30,9 @@ import net.minecraft.commands.ParseContext;
 public interface CommandBoxAccessor<C extends ParseContext> {
 	@Accessor("dispatcher")
 	CommandDispatcher<C> fabric_getDispatcher();
+
+	@Invoker("convertNodePermissionCheck")
+	static Predicate<?> fabric$convertNodePermissionCheck(Predicate<?> original) {
+		throw new AssertionError("mixin");
+	}
 }

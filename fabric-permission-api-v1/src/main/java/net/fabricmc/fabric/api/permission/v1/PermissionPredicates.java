@@ -118,4 +118,16 @@ public final class PermissionPredicates {
 		var fallbackPermission = new Permission.HasCommandLevel(permissionLevel);
 		return new FabricPermissionCommandCheck<>(x -> x.checkPermission(permission, x.getPermissionContext().permissionLevel().isEqualOrHigherThan(permissionLevel)), x -> x instanceof PermissionSetSupplier supplier && supplier.permissions().hasPermission(fallbackPermission));
 	}
+
+	/**
+	 * A custom predicate checking against PermissionContext.
+	 *
+	 * @param predicate predicate to check against
+	 * @param defaultValue default result of permission check
+	 * @param <T> type of the owner
+	 * @return predicate checking context's permission
+	 */
+	public static <T extends PermissionContextOwner> Predicate<T> custom(Predicate<PermissionContext> predicate, boolean defaultValue) {
+		return new FabricPermissionCommandCheck<>(x -> predicate.test(x.getPermissionContext()), x -> defaultValue);
+	}
 }

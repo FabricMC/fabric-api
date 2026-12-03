@@ -16,8 +16,10 @@
 
 package net.fabricmc.fabric.test.command;
 
+import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -56,6 +58,18 @@ public final class CommandTest implements ModInitializer {
 			if (selection.includeIntegrated) {
 				// The command here should only be present on an integrated server
 				dispatcher.register(literal("fabric_integrated_test_command").executes(this::executeIntegratedCommand));
+			}
+
+			try {
+				dispatcher.register(literal("failure_due_require").requires(ctx -> false));
+			} catch (UnsupportedOperationException exception) {
+				LOGGER.info("Successfully failed a requirement check!", exception);
+			}
+
+			try {
+				dispatcher.register(literal("failure_due_argument").then(argument("fail", DoubleArgumentType.doubleArg())));
+			} catch (UnsupportedOperationException exception) {
+				LOGGER.info("Successfully failed a argument type check!", exception);
 			}
 		});
 
