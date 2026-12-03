@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.world.entity.player.Player;
 
+import net.fabricmc.fabric.impl.block.fluid.FluidCheckerUtil;
 import net.fabricmc.fabric.mixin.block.fluid.EntityAccessor;
 import net.fabricmc.fabric.mixin.block.fluid.EntityFluidInteractionAccessor;
 import net.fabricmc.fabric.mixin.block.fluid.TrackerAccessor;
@@ -37,7 +38,7 @@ class HudMixin {
 		}
 
 		for (TrackerAccessor tracker : ((EntityFluidInteractionAccessor) ((EntityAccessor) player).fabric$getFluidInteraction()).fabric$getFluidTrackers()) {
-			if (tracker.fabric$getEyesInside() && player.canDrownInFluid(tracker.fabric$getFluidType())) {
+			if (FluidCheckerUtil.canApplyCustomLogic(tracker.fabric$getFluidType()) && tracker.fabric$getEyesInside() && player.canDrownInFluid(tracker.fabric$getFluidType())) {
 				return true;
 			}
 		}

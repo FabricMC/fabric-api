@@ -30,7 +30,9 @@ import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.mixin.block.fluid.LivingEntityAccessor;
 
 /**
- * Interface for handling common entity fluid interactions.
+ * General-purpose Fabric-provided extensions for {@link Fluid} subclasses.
+ *
+ * <p>Note: This interface is automatically implemented on all fluids via Mixin and interface injection.
  */
 public interface FabricFluid {
 	/**
@@ -183,7 +185,7 @@ public interface FabricFluid {
 
 	/**
 	 * Fabric-provided extensions for {@link Fluid.Properties}.
-	 * This interface is automatically implemented on all fabric properties via Mixin and interface injection.
+	 * This interface is automatically implemented on all fluid properties via Mixin and interface injection.
 	 */
 	interface FabricProperties {
 		/**

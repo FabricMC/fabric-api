@@ -25,6 +25,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
+import net.fabricmc.fabric.impl.block.fluid.FluidCheckerUtil;
 import net.fabricmc.fabric.mixin.block.fluid.EntityFluidInteractionAccessor;
 import net.fabricmc.fabric.mixin.block.fluid.TrackerAccessor;
 
@@ -41,7 +42,7 @@ abstract class LocalPlayerMixin extends Player {
 		}
 
 		for (TrackerAccessor tracker : ((EntityFluidInteractionAccessor) this.fluidInteraction).fabric$getFluidTrackers()) {
-			if (tracker.fabric$getFluidType().value().canEntityMoveDown(this)) {
+			if (FluidCheckerUtil.canApplyCustomLogic(tracker.fabric$getFluidType()) && tracker.fabric$getFluidType().value().canEntityMoveDown(this)) {
 				return true;
 			}
 		}
@@ -56,7 +57,7 @@ abstract class LocalPlayerMixin extends Player {
 		}
 
 		for (TrackerAccessor tracker : ((EntityFluidInteractionAccessor) this.fluidInteraction).fabric$getFluidTrackers()) {
-			if (this.canSprintInFluid(tracker.fabric$getFluidType())) {
+			if (FluidCheckerUtil.canApplyCustomLogic(tracker.fabric$getFluidType()) && !this.canSprintInFluid(tracker.fabric$getFluidType())) {
 				return true;
 			}
 		}

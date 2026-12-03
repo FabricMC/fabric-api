@@ -23,7 +23,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Entity extensions related to fluid interaction handling.
+ * Fluid-related Fabric-provided extensions for {@link Entity} subclasses.
+ *
+ * <p>Note: This interface is automatically implemented on all entities via Mixin and interface injection.
  */
 public interface EntityFluidExtension {
 	/**

@@ -23,7 +23,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Living Entity extensions related to fluid interaction handling.
+ * Fluid-related Fabric-provided extensions for {@link LivingEntity} subclasses.
+ *
+ * <p>Note: This interface is automatically implemented on all living entities via Mixin and interface injection.
  */
 public interface LivingEntityFluidExtension {
 	/**
