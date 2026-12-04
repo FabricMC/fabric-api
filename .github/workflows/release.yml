@@ -1,12 +1,13 @@
 name: Release
 on: [workflow_dispatch] # Manual trigger
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
     steps:
       - uses: actions/setup-java@v5
         with:
