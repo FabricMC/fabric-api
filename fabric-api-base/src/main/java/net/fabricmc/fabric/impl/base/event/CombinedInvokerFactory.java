@@ -590,6 +590,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		ClassDesc self = ClassDesc.of(type.getPackageName(), "FabricEvent$Unrolled" + n);
 		ClassDesc listener = listenerDesc();
 		boolean sharedPending = exceptions == ExceptionHandling.ADD_SUPPRESSED;
+		// Without a result, the chunks pass the exception to rethrow along instead of sharing an array, see chunkDesc.
+		boolean threadedPending = sharedPending && mode == Mode.VOID;
 
 		return ClassFile.of().build(self, cb -> {
 			cb.withFlags(ClassFile.ACC_FINAL | ClassFile.ACC_SYNTHETIC);
@@ -617,7 +619,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 
 			if (chunk >= n) {
 				cb.withMethodBody(method.getName(), methodDesc(), ClassFile.ACC_PUBLIC, code -> {
-					emitUnrolledBody(code, self, n, listenerLoads(listener, 0, n), true, localPending(code), true);
+					emitUnrolledBody(code, self, n, listenerLoads(listener, 0, n), true, localPending(code), true, false);
 				});
 				return;
 			}
@@ -636,16 +638,26 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				chunks.add(name);
 
 				cb.withMethodBody(name, chunkDesc(), ClassFile.ACC_PRIVATE | ClassFile.ACC_STATIC, code -> {
-					// The exception to rethrow is shared by all chunks, through an array passed as the last parameter.
-					Pending pending = sharedPending ? new Pending(code.parameterSlot(method.getParameterCount()), true) : null;
-					emitUnrolledBody(code, self, n, listenerLoads(listener, start, end), true, pending, false);
+					// The parameter after those of the listener method, which only ADD_SUPPRESSED chunks have.
+					int last = sharedPending ? code.parameterSlot(method.getParameterCount()) : -1;
+
+					if (threadedPending) {
+						// The exception to rethrow so far is the last parameter, and is returned.
+						emitUnrolledBody(code, self, n, listenerLoads(listener, start, end), true, new Pending(last, false), false, true);
+					} else {
+						// The exception to rethrow is shared by all chunks, through an array passed as the last parameter.
+						Pending pending = sharedPending ? new Pending(last, true) : null;
+						emitUnrolledBody(code, self, n, listenerLoads(listener, start, end), true, pending, false, false);
+					}
 				});
 			}
 
 			cb.withMethodBody(method.getName(), methodDesc(), ClassFile.ACC_PUBLIC, code -> {
 				Pending pending = null;
 
-				if (sharedPending) {
+				if (threadedPending) {
+					pending = localPending(code);
+				} else if (sharedPending) {
 					int slot = code.allocateLocal(TypeKind.REFERENCE);
 					code.iconst_1();
 					code.anewarray(CD_EXCEPTION);
@@ -661,21 +673,28 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 						loadParams(c);
 						if (shared != null) c.aload(shared.slot());
 						c.invokestatic(self, name, chunkDesc());
+						if (threadedPending) c.astore(shared.slot());
 					});
 				}
 
-				emitUnrolledBody(code, self, n, calls, false, pending, true);
+				emitUnrolledBody(code, self, n, calls, false, pending, true, false);
 			});
 		});
 	}
 
 	/**
-	 * The descriptor of the chunk methods of an unrolled invoker: static, like the method of the listener interface, with the array
-	 * of the exception to rethrow as the last parameter for {@link ExceptionHandling#ADD_SUPPRESSED}.
+	 * The descriptor of the chunk methods of an unrolled invoker: static, like the method of the listener interface.
+	 * For {@link ExceptionHandling#ADD_SUPPRESSED}, the chunks also need the exception to rethrow so far. Without a result
+	 * ({@link Mode#VOID}), it is an additional last parameter, which they return. Otherwise, it is the only element of an array,
+	 * shared by all chunks, as the last parameter: that array is not allocated when the JIT inlines every chunk, but it is
+	 * when it does not, so it is only used when the chunks return something else.
 	 */
 	private MethodTypeDesc chunkDesc() {
 		MethodTypeDesc desc = methodDesc();
-		return exceptions == ExceptionHandling.ADD_SUPPRESSED ? desc.insertParameterTypes(desc.parameterCount(), CD_EXCEPTION.arrayType()) : desc;
+
+		if (exceptions != ExceptionHandling.ADD_SUPPRESSED) return desc;
+		if (mode == Mode.VOID) return desc.insertParameterTypes(desc.parameterCount(), CD_EXCEPTION).changeReturnType(CD_EXCEPTION);
+		return desc.insertParameterTypes(desc.parameterCount(), CD_EXCEPTION.arrayType());
 	}
 
 	/**
@@ -699,8 +718,10 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 *                  Otherwise, each calls a chunk method and leaves its result on the stack.
 	 * @param pending   where the exception to rethrow is kept, for {@link ExceptionHandling#ADD_SUPPRESSED}.
 	 * @param rethrow   whether the pending exception is thrown before returning, which only the method of the listener interface does.
+	 * @param returnPending whether the pending exception is returned instead, by the chunks of a {@link Mode#VOID} invoker.
 	 */
-	private void emitUnrolledBody(CodeBuilder code, ClassDesc self, int n, List<Consumer<CodeBuilder>> calls, boolean listeners, @Nullable Pending pending, boolean rethrow) {
+	private void emitUnrolledBody(CodeBuilder code, ClassDesc self, int n, List<Consumer<CodeBuilder>> calls, boolean listeners, @Nullable Pending pending,
+			boolean rethrow, boolean returnPending) {
 		ClassDesc returnDesc = method.getReturnType().describeConstable().orElseThrow();
 		int accSlot = listeners ? accumulatorSlot(code) : -1;
 		List<Consumer<CodeBuilder>> handlers = new ArrayList<>();
@@ -718,7 +739,13 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 			}
 		}
 
-		emitReturn(code, self, returnDesc, accSlot, rethrow ? pending : null, done, n);
+		if (returnPending) {
+			pending.load(code);
+			code.areturn();
+		} else {
+			emitReturn(code, self, returnDesc, accSlot, rethrow ? pending : null, done, n);
+		}
+
 		emitHandlers(code, handlers);
 	}
 
