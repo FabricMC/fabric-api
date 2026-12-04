@@ -193,11 +193,73 @@ public final class EventFactory {
 	 * @param exceptions What happens when a listener throws an exception.
 	 * @param <T>        The listener type.
 	 * @return The invoker factory.
-	 * @throws IllegalArgumentException if the listener method returns a primitive, if {@code passValue} is not an instance of its
-	 *                                  return type, or if the listener interface is not accessible to Fabric API.
+	 * @throws IllegalArgumentException if {@code passValue} is not an instance of the return type of the listener method,
+	 *                                  or if the listener interface is not accessible to Fabric API.
 	 */
 	public static <T> Function<T[], T> invokerUntil(Class<T> type, @Nullable Object passValue, ExceptionHandling exceptions) {
 		return EventFactoryImpl.invokerUntil(type, passValue, exceptions);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code int}.
+	 * Results are compared by value, like with {@code !=}.
+	 *
+	 * @param type       The listener interface.
+	 * @param passValue  The result that lets the next listener run.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code int}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, int passValue, ExceptionHandling exceptions) {
+		return EventFactoryImpl.invokerUntil(type, (Object) passValue, exceptions);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code long}.
+	 * Results are compared by value, like with {@code !=}.
+	 *
+	 * @param type       The listener interface.
+	 * @param passValue  The result that lets the next listener run.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code long}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, long passValue, ExceptionHandling exceptions) {
+		return EventFactoryImpl.invokerUntil(type, (Object) passValue, exceptions);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code float}.
+	 * Results are compared like with {@code !=}: {@code NaN} is not equal to anything, so a {@code NaN} pass value
+	 * lets no listener pass, and {@code 0.0f} and {@code -0.0f} are equal.
+	 *
+	 * @param type       The listener interface.
+	 * @param passValue  The result that lets the next listener run.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code float}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, float passValue, ExceptionHandling exceptions) {
+		return EventFactoryImpl.invokerUntil(type, (Object) passValue, exceptions);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code double}.
+	 * Results are compared like with {@code !=}: {@code NaN} is not equal to anything, so a {@code NaN} pass value
+	 * lets no listener pass, and {@code 0.0} and {@code -0.0} are equal.
+	 *
+	 * @param type       The listener interface.
+	 * @param passValue  The result that lets the next listener run.
+	 * @param exceptions What happens when a listener throws an exception.
+	 * @param <T>        The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code double}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, double passValue, ExceptionHandling exceptions) {
+		return EventFactoryImpl.invokerUntil(type, (Object) passValue, exceptions);
 	}
 
 	/**
