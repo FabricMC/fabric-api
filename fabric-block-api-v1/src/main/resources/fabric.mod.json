@@ -22,7 +22,11 @@
   },
   "description": "Hooks for blocks",
   "mixins": [
-    "fabric-block-api-v1.mixins.json"
+    "fabric-block-api-v1.mixins.json",
+    {
+      "config": "fabric-block-api-v1.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "accessWidener": "fabric-block-api-v1.classtweaker",
   "custom": {

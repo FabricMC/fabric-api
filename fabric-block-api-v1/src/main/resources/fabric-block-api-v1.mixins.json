@@ -12,7 +12,18 @@
     "LavaFluidMixin",
     "LevelChunkSectionMixin",
     "LiquidBlockMixin",
-    "LivingEntityMixin"
+    "LivingEntityMixin",
+    "fluid.AbstractBoatMixin",
+    "fluid.EntityAccessor",
+    "fluid.EntityFluidInteractionAccessor",
+    "fluid.EntityFluidInteractionMixin",
+    "fluid.EntityMixin",
+    "fluid.FluidMixin",
+    "fluid.FluidPropertiesMixin",
+    "fluid.ItemEntityMixin",
+    "fluid.LivingEntityAccessor",
+    "fluid.LivingEntityMixin",
+    "fluid.TrackerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

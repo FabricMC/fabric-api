@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "net.fabricmc.fabric.mixin.block.client",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "fluid.LocalPlayerMixin",
+    "fluid.HudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "mixins": [
+  ]
+}

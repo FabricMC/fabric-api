@@ -2,3 +2,9 @@ classTweaker	v1	official
 transitive-inject-interface	net/minecraft/world/level/block/Block	net/fabricmc/fabric/api/block/v1/FabricBlock
 transitive-inject-interface	net/minecraft/world/level/block/state/BlockBehaviour$Properties	net/fabricmc/fabric/api/block/v1/FabricBlock$FabricProperties
 transitive-inject-interface	net/minecraft/world/level/block/state/BlockState	net/fabricmc/fabric/api/block/v1/FabricBlockState
+
+transitive-inject-interface	net/minecraft/world/level/material/Fluid	net/fabricmc/fabric/api/block/v1/fluid/FabricFluid
+transitive-inject-interface	net/minecraft/world/level/material/Fluid$Properties	net/fabricmc/fabric/api/block/v1/fluid/FabricFluid$FabricProperties
+
+transitive-inject-interface	net/minecraft/world/entity/Entity	net/fabricmc/fabric/api/block/v1/fluid/EntityFluidExtension
+transitive-inject-interface	net/minecraft/world/entity/LivingEntity	net/fabricmc/fabric/api/block/v1/fluid/LivingEntityFluidExtension
