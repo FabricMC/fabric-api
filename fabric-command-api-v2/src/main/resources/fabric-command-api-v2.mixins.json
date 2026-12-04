@@ -3,6 +3,7 @@
   "package": "net.fabricmc.fabric.mixin.command",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "ArgumentBuilderMixin",
     "CommandBoxAccessor",
     "CommandsMixin",
     "EntitySelectorOptionsAccessor",

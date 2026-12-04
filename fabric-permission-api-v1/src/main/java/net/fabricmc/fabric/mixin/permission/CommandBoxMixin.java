@@ -22,6 +22,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.commands.CommandBox;
@@ -43,5 +44,10 @@ class CommandBoxMixin {
 		if (original instanceof FabricPermissionCommandCheck<?> owner) {
 			cir.setReturnValue(owner.cast());
 		}
+	}
+
+	@ModifyArg(method = {"convertNodePermissionCheck", "canNodeRun"}, at = @At(value = "INVOKE", target = "Ljava/lang/UnsupportedOperationException;<init>(Ljava/lang/String;)V"))
+	private static String informAboutFabricAPIPredicate(String message) {
+		return message.replace("PermissionProviderCheck", "vanilla's PermissionProviderCheck or fabric's PermissionPredicates");
 	}
 }
