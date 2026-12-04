@@ -30,11 +30,7 @@ public final class ClientLifecycleEvents {
 	 *
 	 * <p>This occurs while the splash screen is displayed.
 	 */
-	public static final Event<ClientStarted> CLIENT_STARTED = EventFactory.createArrayBacked(ClientStarted.class, callbacks -> client -> {
-		for (ClientStarted callback : callbacks) {
-			callback.onClientStarted(client);
-		}
-	});
+	public static final Event<ClientStarted> CLIENT_STARTED = EventFactory.create(ClientStarted.class);
 
 	/**
 	 * Called when Minecraft's client begins to stop.
@@ -42,11 +38,7 @@ public final class ClientLifecycleEvents {
 	 *
 	 * <p>This will be called before the integrated server is stopped if it is running.
 	 */
-	public static final Event<ClientStopping> CLIENT_STOPPING = EventFactory.createArrayBacked(ClientStopping.class, callbacks -> client -> {
-		for (ClientStopping callback : callbacks) {
-			callback.onClientStopping(client);
-		}
-	});
+	public static final Event<ClientStopping> CLIENT_STOPPING = EventFactory.create(ClientStopping.class);
 
 	@FunctionalInterface
 	public interface ClientStarted {

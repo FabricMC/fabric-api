@@ -28,11 +28,7 @@ public final class CommonLifecycleEvents {
 	/**
 	 * Called when tags are loaded or updated.
 	 */
-	public static final Event<TagsLoaded> TAGS_LOADED = EventFactory.createArrayBacked(TagsLoaded.class, callbacks -> (registries, client) -> {
-		for (TagsLoaded callback : callbacks) {
-			callback.onTagsLoaded(registries, client);
-		}
-	});
+	public static final Event<TagsLoaded> TAGS_LOADED = EventFactory.create(TagsLoaded.class);
 
 	public interface TagsLoaded {
 		/**

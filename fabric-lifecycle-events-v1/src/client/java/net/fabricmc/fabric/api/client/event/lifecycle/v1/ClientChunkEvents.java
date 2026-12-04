@@ -31,22 +31,14 @@ public final class ClientChunkEvents {
 	 *
 	 * <p>When this event is called, the chunk is already in the level.
 	 */
-	public static final Event<ClientChunkEvents.Load> CHUNK_LOAD = EventFactory.createArrayBacked(ClientChunkEvents.Load.class, callbacks -> (clientLevel, chunk) -> {
-		for (Load callback : callbacks) {
-			callback.onChunkLoad(clientLevel, chunk);
-		}
-	});
+	public static final Event<ClientChunkEvents.Load> CHUNK_LOAD = EventFactory.create(ClientChunkEvents.Load.class);
 
 	/**
 	 * Called when a chunk is about to be unloaded from a ClientLevel.
 	 *
 	 * <p>When this event is called, the chunk is still present in the level.
 	 */
-	public static final Event<ClientChunkEvents.Unload> CHUNK_UNLOAD = EventFactory.createArrayBacked(ClientChunkEvents.Unload.class, callbacks -> (clientLevel, chunk) -> {
-		for (Unload callback : callbacks) {
-			callback.onChunkUnload(clientLevel, chunk);
-		}
-	});
+	public static final Event<ClientChunkEvents.Unload> CHUNK_UNLOAD = EventFactory.create(ClientChunkEvents.Unload.class);
 
 	@FunctionalInterface
 	public interface Load {

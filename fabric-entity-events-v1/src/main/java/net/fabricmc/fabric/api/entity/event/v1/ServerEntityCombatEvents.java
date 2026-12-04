@@ -33,11 +33,7 @@ public final class ServerEntityCombatEvents {
 	 *
 	 * @see Entity#killedEntity(ServerLevel, LivingEntity, DamageSource)
 	 */
-	public static final Event<AfterKilledOtherEntity> AFTER_KILLED_OTHER_ENTITY = EventFactory.createArrayBacked(AfterKilledOtherEntity.class, callbacks -> (level, entity, killedEntity, damageSource) -> {
-		for (AfterKilledOtherEntity callback : callbacks) {
-			callback.afterKilledOtherEntity(level, entity, killedEntity, damageSource);
-		}
-	});
+	public static final Event<AfterKilledOtherEntity> AFTER_KILLED_OTHER_ENTITY = EventFactory.create(AfterKilledOtherEntity.class);
 
 	@FunctionalInterface
 	public interface AfterKilledOtherEntity {

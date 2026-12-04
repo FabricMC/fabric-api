@@ -34,18 +34,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * so make sure that any components you return in {@link Item#getTooltipImage} will be handled by one of the callbacks.
  */
 public interface ClientTooltipComponentCallback {
-	Event<ClientTooltipComponentCallback> EVENT = EventFactory.createArrayBacked(
-			ClientTooltipComponentCallback.class, listeners -> data -> {
-				for (ClientTooltipComponentCallback listener : listeners) {
-					ClientTooltipComponent component = listener.getClientComponent(data);
-
-					if (component != null) {
-						return component;
-					}
-				}
-
-				return null;
-			});
+	Event<ClientTooltipComponentCallback> EVENT = EventFactory.create(ClientTooltipComponentCallback.class, EventFactory.Behavior.FIRST_NON_NULL);
 
 	/**
 	 * Return the client tooltip component for the passed tooltip component, or null if none is available.

@@ -58,27 +58,13 @@ public final class LevelRenderEvents {
 	 * all subscribers will always be called.  Canceling is appropriate when the
 	 * subscriber replacing the default block outline render for a specific block.
 	 */
-	public static final Event<BeforeBlockOutline> BEFORE_BLOCK_OUTLINE = EventFactory.createArrayBacked(BeforeBlockOutline.class, callbacks -> (context, outlineRenderState) -> {
-		boolean shouldRender = true;
-
-		for (final BeforeBlockOutline callback : callbacks) {
-			if (!callback.beforeBlockOutline(context, outlineRenderState)) {
-				shouldRender = false;
-			}
-		}
-
-		return shouldRender;
-	});
+	public static final Event<BeforeBlockOutline> BEFORE_BLOCK_OUTLINE = EventFactory.create(BeforeBlockOutline.class, EventFactory.Behavior.ALL_TRUE);
 
 	/**
 	 * Called after submit nodes from entities, block entities, particles, the block breaking overlay, and the block
 	 * outline are added to the submit node storage, and before gizmos are collected.
 	 */
-	public static final Event<BeforeGizmos> BEFORE_GIZMOS = EventFactory.createArrayBacked(BeforeGizmos.class, callbacks -> context -> {
-		for (final BeforeGizmos callback : callbacks) {
-			callback.beforeGizmos(context);
-		}
-	});
+	public static final Event<BeforeGizmos> BEFORE_GIZMOS = EventFactory.create(BeforeGizmos.class);
 
 	/**
 	 * Called after all submit nodes from entities, block entities, particles, and gizmos are added to the submit node
@@ -86,11 +72,7 @@ public final class LevelRenderEvents {
 	 *
 	 * <p>Use this event to add additional submits to {@link LevelSubmitContext#submitNodeCollector()}.
 	 */
-	public static final Event<CollectSubmits> COLLECT_SUBMITS = EventFactory.createArrayBacked(CollectSubmits.class, callbacks -> context -> {
-		for (final CollectSubmits callback : callbacks) {
-			callback.collectSubmits(context);
-		}
-	});
+	public static final Event<CollectSubmits> COLLECT_SUBMITS = EventFactory.create(CollectSubmits.class);
 
 	/**
 	 * Called before the main {@link RenderPass} is opened, after the sky is drawn to the appropriate framebuffers when
@@ -105,21 +87,13 @@ public final class LevelRenderEvents {
 	 *
 	 * <p>To draw as part of the main render pass, use {@link #START_MAIN} or one of the later events instead.
 	 */
-	public static final Event<BeforeRenderPass> BEFORE_RENDER_PASS = EventFactory.createArrayBacked(BeforeRenderPass.class, callbacks -> context -> {
-		for (final BeforeRenderPass callback : callbacks) {
-			callback.beforeRenderPass(context);
-		}
-	});
+	public static final Event<BeforeRenderPass> BEFORE_RENDER_PASS = EventFactory.create(BeforeRenderPass.class);
 
 	/**
 	 * Called at the start of the main pass, after the sky is drawn to the appropriate framebuffers and all chunks to be
 	 * rendered are uploaded to GPU, and before any chunks are drawn to the appropriate framebuffers.
 	 */
-	public static final Event<StartMain> START_MAIN = EventFactory.createArrayBacked(StartMain.class, callbacks -> context -> {
-		for (final StartMain callback : callbacks) {
-			callback.startMain(context);
-		}
-	});
+	public static final Event<StartMain> START_MAIN = EventFactory.create(StartMain.class);
 
 	/**
 	 * Called after {@linkplain ChunkSectionLayerGroup#OPAQUE opaque} terrain is drawn to the appropriate framebuffers,
@@ -127,21 +101,13 @@ public final class LevelRenderEvents {
 	 *
 	 * <p>Use this event to render additional opaque terrain-like geometry.
 	 */
-	public static final Event<AfterOpaqueTerrain> AFTER_OPAQUE_TERRAIN = EventFactory.createArrayBacked(AfterOpaqueTerrain.class, callbacks -> context -> {
-		for (final AfterOpaqueTerrain callback : callbacks) {
-			callback.afterOpaqueTerrain(context);
-		}
-	});
+	public static final Event<AfterOpaqueTerrain> AFTER_OPAQUE_TERRAIN = EventFactory.create(AfterOpaqueTerrain.class);
 
 	/**
 	 * Called after the solid geometry of submits collected from entities, block entities, and particles is drawn to
 	 * the appropriate framebuffers.
 	 */
-	public static final Event<AfterSolidFeatures> AFTER_SOLID_FEATURES = EventFactory.createArrayBacked(AfterSolidFeatures.class, callbacks -> context -> {
-		for (final AfterSolidFeatures callback : callbacks) {
-			callback.afterSolidFeatures(context);
-		}
-	});
+	public static final Event<AfterSolidFeatures> AFTER_SOLID_FEATURES = EventFactory.create(AfterSolidFeatures.class);
 
 	/// Called after the translucent geometry of submits collected from entities and block entities is drawn to the
 	/// appropriate framebuffers. Note that this excludes translucent particle geometry, which is rendered much later.
@@ -149,11 +115,7 @@ public final class LevelRenderEvents {
 	/// When improved transparency is enabled, this event is called once for each OIT stage, after the stage's
 	/// translucent terrain is drawn, and [LevelTranslucentRenderContext#oitStage()] returns the current stage.
 	/// Otherwise, this event is called once before translucent terrain and `oitStage()` returns `null`.
-	public static final Event<AfterTranslucentFeatures> AFTER_TRANSLUCENT_FEATURES = EventFactory.createArrayBacked(AfterTranslucentFeatures.class, callbacks -> context -> {
-		for (final AfterTranslucentFeatures callback : callbacks) {
-			callback.afterTranslucentFeatures(context);
-		}
-	});
+	public static final Event<AfterTranslucentFeatures> AFTER_TRANSLUCENT_FEATURES = EventFactory.create(AfterTranslucentFeatures.class);
 
 	/// Called after opaque terrain, entities, block entities, solid particles, overlays, and gizmos are drawn to the
 	/// appropriate framebuffers, and before [translucent][ChunkSectionLayerGroup#TRANSLUCENT] terrain and
@@ -162,11 +124,7 @@ public final class LevelRenderEvents {
 	/// When improved transparency is enabled, this event is called once for each OIT stage, and
 	/// [LevelTranslucentRenderContext#oitStage()] returns the current stage. Otherwise, this event is called once
 	/// and `oitStage()` returns `null`.
-	public static final Event<BeforeTranslucentTerrain> BEFORE_TRANSLUCENT_TERRAIN = EventFactory.createArrayBacked(BeforeTranslucentTerrain.class, callbacks -> context -> {
-		for (final BeforeTranslucentTerrain callback : callbacks) {
-			callback.beforeTranslucentTerrain(context);
-		}
-	});
+	public static final Event<BeforeTranslucentTerrain> BEFORE_TRANSLUCENT_TERRAIN = EventFactory.create(BeforeTranslucentTerrain.class);
 
 	/// Called after [translucent][ChunkSectionLayerGroup#TRANSLUCENT] terrain is drawn to the appropriate
 	/// framebuffers, and before translucent particles are drawn to the appropriate framebuffers.
@@ -176,11 +134,7 @@ public final class LevelRenderEvents {
 	/// When improved transparency is enabled, this event is called once for each OIT stage, and
 	/// [LevelTranslucentRenderContext#oitStage()] returns the current stage. Otherwise, this event is called once
 	/// and `oitStage()` returns `null`.
-	public static final Event<AfterTranslucentTerrain> AFTER_TRANSLUCENT_TERRAIN = EventFactory.createArrayBacked(AfterTranslucentTerrain.class, callbacks -> context -> {
-		for (final AfterTranslucentTerrain callback : callbacks) {
-			callback.afterTranslucentTerrain(context);
-		}
-	});
+	public static final Event<AfterTranslucentTerrain> AFTER_TRANSLUCENT_TERRAIN = EventFactory.create(AfterTranslucentTerrain.class);
 
 	/// Called at the end of the main [RenderPass], before it is closed, after opaque terrain and solid features are
 	/// drawn to the appropriate framebuffers.
@@ -190,11 +144,7 @@ public final class LevelRenderEvents {
 	/// When it is enabled, those are drawn after this event in OIT.
 	///
 	/// Use [#AFTER_RENDER_PASS] to run after the main render pass has been closed.
-	public static final Event<EndMain> END_MAIN = EventFactory.createArrayBacked(EndMain.class, callbacks -> context -> {
-		for (final EndMain callback : callbacks) {
-			callback.endMain(context);
-		}
-	});
+	public static final Event<EndMain> END_MAIN = EventFactory.create(EndMain.class);
 
 	/**
 	 * Called after {@link #END_MAIN} and after the main {@link RenderPass} is closed.
@@ -208,11 +158,7 @@ public final class LevelRenderEvents {
 	 * read from or post-process what it drew. Any render pass opened in this event must be closed before the callback
 	 * returns.
 	 */
-	public static final Event<AfterRenderPass> AFTER_RENDER_PASS = EventFactory.createArrayBacked(AfterRenderPass.class, callbacks -> context -> {
-		for (final AfterRenderPass callback : callbacks) {
-			callback.afterRenderPass(context);
-		}
-	});
+	public static final Event<AfterRenderPass> AFTER_RENDER_PASS = EventFactory.create(AfterRenderPass.class);
 
 	/**
 	 * @see LevelExtractionEvents#AFTER_BLOCK_OUTLINE_EXTRACTION

@@ -42,17 +42,7 @@ public final class AdvancementEvents {
 	 *
 	 * <p>If an advancement is replaced, its source will be marked as {@link AdvancementSource#REPLACED}.
 	 */
-	public static final Event<Replace> REPLACE = EventFactory.createArrayBacked(Replace.class, listeners -> (id, original, source, registries) -> {
-		for (Replace listener : listeners) {
-			@Nullable Advancement replaced = listener.replaceAdvancement(id, original, source, registries);
-
-			if (replaced != null) {
-				return replaced;
-			}
-		}
-
-		return null;
-	});
+	public static final Event<Replace> REPLACE = EventFactory.create(Replace.class, EventFactory.Behavior.FIRST_NON_NULL);
 
 	/**
 	 * This event can be used to modify advancements.
@@ -81,20 +71,12 @@ public final class AdvancementEvents {
 	 * });
 	 * }
 	 */
-	public static final Event<Modify> MODIFY = EventFactory.createArrayBacked(Modify.class, listeners -> (id, builder, source, registries) -> {
-		for (Modify listener : listeners) {
-			listener.modifyAdvancement(id, builder, source, registries);
-		}
-	});
+	public static final Event<Modify> MODIFY = EventFactory.create(Modify.class);
 
 	/**
 	 * This event can be used for post-processing after all advancements have been loaded, replaced, and modified.
 	 */
-	public static final Event<Loaded> ALL_LOADED = EventFactory.createArrayBacked(Loaded.class, listeners -> (resourceManager, advancementRegistry, registries) -> {
-		for (Loaded listener : listeners) {
-			listener.onAdvancementsLoaded(resourceManager, advancementRegistry, registries);
-		}
-	});
+	public static final Event<Loaded> ALL_LOADED = EventFactory.create(Loaded.class);
 
 	@FunctionalInterface
 	public interface Replace {

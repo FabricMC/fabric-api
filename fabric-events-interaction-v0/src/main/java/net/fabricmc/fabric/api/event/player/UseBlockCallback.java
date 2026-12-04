@@ -35,19 +35,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * <li>FAIL cancels further processing and does not send a packet to the server.</ul>
  */
 public interface UseBlockCallback {
-	Event<UseBlockCallback> EVENT = EventFactory.createArrayBacked(UseBlockCallback.class,
-			(listeners) -> (player, level, hand, hitResult) -> {
-				for (UseBlockCallback event : listeners) {
-					InteractionResult result = event.interact(player, level, hand, hitResult);
-
-					if (result != InteractionResult.PASS) {
-						return result;
-					}
-				}
-
-				return InteractionResult.PASS;
-			}
-	);
+	Event<UseBlockCallback> EVENT = EventFactory.createArrayBacked(UseBlockCallback.class, EventFactory.invokerUntil(UseBlockCallback.class, InteractionResult.PASS, EventFactory.ExceptionHandling.PROPAGATE));
 
 	InteractionResult interact(Player player, Level level, InteractionHand hand, BlockHitResult hitResult);
 }

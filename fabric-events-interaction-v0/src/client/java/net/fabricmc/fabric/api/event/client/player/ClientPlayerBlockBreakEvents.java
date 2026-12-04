@@ -39,13 +39,7 @@ public final class ClientPlayerBlockBreakEvents {
 	 *
 	 * <p>Only called client side. For server side see {@link net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents#AFTER}
 	 */
-	public static final Event<After> AFTER = EventFactory.createArrayBacked(After.class,
-			(listeners) -> (level, player, pos, state) -> {
-				for (After event : listeners) {
-					event.afterBlockBreak(level, player, pos, state);
-				}
-			}
-	);
+	public static final Event<After> AFTER = EventFactory.create(After.class);
 
 	@FunctionalInterface
 	public interface After {

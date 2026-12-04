@@ -41,19 +41,7 @@ public final class PlayerBlockBreakEvents {
 	 * action is cancelled and {@link #CANCELED} event is fired. Otherwise, the
 	 * {@link #AFTER} event is fired.</p>
 	 */
-	public static final Event<Before> BEFORE = EventFactory.createArrayBacked(Before.class,
-			(listeners) -> (level, player, pos, state, entity) -> {
-				for (Before event : listeners) {
-					boolean result = event.beforeBlockBreak(level, player, pos, state, entity);
-
-					if (!result) {
-						return false;
-					}
-				}
-
-				return true;
-			}
-	);
+	public static final Event<Before> BEFORE = EventFactory.create(Before.class, EventFactory.Behavior.STOP_ON_FALSE);
 
 	/**
 	 * Callback after a block is broken server side.
@@ -61,26 +49,14 @@ public final class PlayerBlockBreakEvents {
 	 * <p>Only called on a logical server. For client side see {@link net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents#AFTER}
 	 */
 	@SuppressWarnings("JavadocReference")
-	public static final Event<After> AFTER = EventFactory.createArrayBacked(After.class,
-			(listeners) -> (level, player, pos, state, entity) -> {
-				for (After event : listeners) {
-					event.afterBlockBreak(level, player, pos, state, entity);
-				}
-			}
-	);
+	public static final Event<After> AFTER = EventFactory.create(After.class);
 
 	/**
 	 * Callback when a block break has been canceled.
 	 *
 	 * <p>Only called on a logical server. May be used to send packets to revert client-side block changes.
 	 */
-	public static final Event<Canceled> CANCELED = EventFactory.createArrayBacked(Canceled.class,
-			(listeners) -> (level, player, pos, state, entity) -> {
-				for (Canceled event : listeners) {
-					event.onBlockBreakCanceled(level, player, pos, state, entity);
-				}
-			}
-	);
+	public static final Event<Canceled> CANCELED = EventFactory.create(Canceled.class);
 
 	@FunctionalInterface
 	public interface Before {

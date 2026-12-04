@@ -38,19 +38,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * <li>FAIL cancels further processing and does not send a packet to the server.</ul>
  */
 public interface AttackEntityCallback {
-	Event<AttackEntityCallback> EVENT = EventFactory.createArrayBacked(AttackEntityCallback.class,
-			(listeners) -> (player, level, hand, entity, hitResult) -> {
-				for (AttackEntityCallback event : listeners) {
-					InteractionResult result = event.interact(player, level, hand, entity, hitResult);
-
-					if (result != InteractionResult.PASS) {
-						return result;
-					}
-				}
-
-				return InteractionResult.PASS;
-			}
-	);
+	Event<AttackEntityCallback> EVENT = EventFactory.createArrayBacked(AttackEntityCallback.class, EventFactory.invokerUntil(AttackEntityCallback.class, InteractionResult.PASS, EventFactory.ExceptionHandling.PROPAGATE));
 
 	InteractionResult interact(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hitResult);
 }

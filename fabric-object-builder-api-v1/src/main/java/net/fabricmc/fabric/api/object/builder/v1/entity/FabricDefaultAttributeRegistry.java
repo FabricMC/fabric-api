@@ -59,11 +59,7 @@ public final class FabricDefaultAttributeRegistry {
 	///
 	/// The event is invoked after all builtin registration is complete to ensure that all entity
 	/// types have been registered.
-	public static final Event<ModifyDefaultAttribute> MODIFY = EventFactory.createArrayBacked(ModifyDefaultAttribute.class, listeners -> context -> {
-		for (ModifyDefaultAttribute listener : listeners) {
-			listener.modify(context);
-		}
-	});
+	public static final Event<ModifyDefaultAttribute> MODIFY = EventFactory.create(ModifyDefaultAttribute.class);
 
 	private FabricDefaultAttributeRegistry() {
 	}

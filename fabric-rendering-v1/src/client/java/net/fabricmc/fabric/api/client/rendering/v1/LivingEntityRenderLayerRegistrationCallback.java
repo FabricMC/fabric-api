@@ -49,12 +49,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  */
 @FunctionalInterface
 public interface LivingEntityRenderLayerRegistrationCallback {
-	Event<LivingEntityRenderLayerRegistrationCallback> EVENT = EventFactory.createArrayBacked(
-			LivingEntityRenderLayerRegistrationCallback.class, callbacks -> (entityType, entityRenderer, registrationHelper, context) -> {
-				for (LivingEntityRenderLayerRegistrationCallback callback : callbacks) {
-					callback.registerLayers(entityType, entityRenderer, registrationHelper, context);
-				}
-			});
+	Event<LivingEntityRenderLayerRegistrationCallback> EVENT = EventFactory.create(LivingEntityRenderLayerRegistrationCallback.class);
 
 	/**
 	 * Called when render layers may be registered.

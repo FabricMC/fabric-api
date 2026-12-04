@@ -32,33 +32,21 @@ public final class ServerPlayConnectionEvents {
 	 *
 	 * @see ServerPlayNetworking#registerReceiver(ServerGamePacketListenerImpl, CustomPacketPayload.Type, ServerPlayNetworking.PlayPayloadHandler)
 	 */
-	public static final Event<Init> INIT = EventFactory.createArrayBacked(Init.class, callbacks -> (listener, server) -> {
-		for (Init callback : callbacks) {
-			callback.onPlayInit(listener, server);
-		}
-	});
+	public static final Event<Init> INIT = EventFactory.create(Init.class);
 
 	/**
 	 * An event for notification when the server game packet listener is ready to send packets to the client.
 	 *
 	 * <p>At this stage, the packet listener is ready to send packets to the client.
 	 */
-	public static final Event<Join> JOIN = EventFactory.createArrayBacked(Join.class, callbacks -> (listener, sender, server) -> {
-		for (Join callback : callbacks) {
-			callback.onPlayReady(listener, sender, server);
-		}
-	});
+	public static final Event<Join> JOIN = EventFactory.create(Join.class);
 
 	/**
 	 * An event for the disconnection of the server game packet listener.
 	 *
 	 * <p>No packets should be sent when this event is invoked.
 	 */
-	public static final Event<Disconnect> DISCONNECT = EventFactory.createArrayBacked(Disconnect.class, callbacks -> (listener, server) -> {
-		for (Disconnect callback : callbacks) {
-			callback.onPlayDisconnect(listener, server);
-		}
-	});
+	public static final Event<Disconnect> DISCONNECT = EventFactory.create(Disconnect.class);
 
 	private ServerPlayConnectionEvents() {
 	}

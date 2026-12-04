@@ -31,13 +31,7 @@ public interface ExtractItemDecorationsCallback {
 	 *
 	 * <p>In vanilla these are: durability bar, cooldown overlay and stack count.
 	 */
-	Event<ExtractItemDecorationsCallback> EVENT = EventFactory.createArrayBacked(
-			ExtractItemDecorationsCallback.class,
-			callbacks -> (graphics, font, stack, x, y) -> {
-				for (ExtractItemDecorationsCallback callback : callbacks) {
-					callback.onExtractItemDecorations(graphics, font, stack, x, y);
-				}
-			});
+	Event<ExtractItemDecorationsCallback> EVENT = EventFactory.create(ExtractItemDecorationsCallback.class);
 
 	/**
 	 * @param graphics     the {@link GuiGraphicsExtractor} instance
