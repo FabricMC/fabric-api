@@ -19,6 +19,7 @@ package net.fabricmc.fabric.mixin.command;
 import java.util.function.Predicate;
 
 import com.mojang.brigadier.CommandDispatcher;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -33,6 +34,11 @@ public interface CommandBoxAccessor<C extends ParseContext> {
 
 	@Invoker("convertNodePermissionCheck")
 	static Predicate<?> fabric$convertNodePermissionCheck(Predicate<?> original) {
+		throw new AssertionError("mixin");
+	}
+
+	@Invoker("runWithParseContext")
+	static <T extends @Nullable Object> T fabric$runWithParseContext(ScopedValue.CallableOp<T, RuntimeException> action, ParseContext context) {
 		throw new AssertionError("mixin");
 	}
 }
