@@ -18,8 +18,14 @@ package net.fabricmc.fabric.impl.base.event;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.classfile.Attributes;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.Opcode;
+import java.lang.classfile.constantpool.PoolEntry;
+import java.lang.constant.ConstantDescs;
 import java.lang.invoke.CallSite;
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandleInfo;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.invoke.VolatileCallSite;
@@ -254,15 +260,15 @@ public final class StableInvoker<T> {
 		ClassFileBytes out = new ClassFileBytes(INVOKER_CLASS_START.length + 256);
 		out.bytes(INVOKER_CLASS_START);
 		out.utf8(packagePrefix + "FabricEvent$Invoker"); // 16
-		out.u1(7).u2(16); // 17
+		out.u1(PoolEntry.TAG_CLASS).u2(16); // 17
 		out.utf8(type.getName().replace('.', '/')); // 18
-		out.u1(7).u2(18); // 19
+		out.u1(PoolEntry.TAG_CLASS).u2(18); // 19
 		out.utf8(method.getName()); // 20
 		out.utf8(methodType.toMethodDescriptorString()); // 21
-		out.u1(12).u2(20).u2(21); // 22
-		out.u1(18).u2(0).u2(22); // 23: InvokeDynamic, bootstrap method 0
+		out.u1(PoolEntry.TAG_NAME_AND_TYPE).u2(20).u2(21); // 22
+		out.u1(PoolEntry.TAG_INVOKE_DYNAMIC).u2(0).u2(22); // 23: bootstrap method 0
 
-		out.u2(0x0010 | 0x0020 | 0x1000); // final, super, synthetic
+		out.u2(ClassFile.ACC_FINAL | ClassFile.ACC_SUPER | ClassFile.ACC_SYNTHETIC);
 		out.u2(17).u2(2); // this, super
 		out.u2(1).u2(19); // interfaces
 		out.u2(0); // fields
@@ -277,26 +283,42 @@ public final class StableInvoker<T> {
 		}
 
 		int codeLength = 2 * params.length + 6;
-		out.u2(0x0001).u2(20).u2(21);
-		out.u2(1).u2(7).u4(12 + codeLength);
+		out.u2(ClassFile.ACC_PUBLIC).u2(20).u2(21);
+		out.u2(1).u2(7).u4(12 + codeLength); // Code attribute
 		out.u2(Math.max(paramSlots, ret == void.class ? 0 : slots(ret))).u2(1 + paramSlots);
 		out.u4(codeLength);
 		int slot = 1;
 
 		for (Class<?> param : params) {
-			out.u1(param == long.class ? 0x16 : param == float.class ? 0x17 : param == double.class ? 0x18 : param.isPrimitive() ? 0x15 : 0x19);
+			out.u1(param == long.class ? LLOAD : param == float.class ? FLOAD : param == double.class ? DLOAD : param.isPrimitive() ? ILOAD : ALOAD);
 			out.u1(slot); // a method has at most 255 parameter slots
 			slot += slots(param);
 		}
 
-		out.u1(0xba).u2(23).u2(0); // invokedynamic
-		out.u1(ret == void.class ? 0xb1 : ret == long.class ? 0xad : ret == float.class ? 0xae : ret == double.class ? 0xaf : ret.isPrimitive() ? 0xac : 0xb0);
+		out.u1(INVOKEDYNAMIC).u2(23).u2(0);
+		out.u1(ret == void.class ? RETURN : ret == long.class ? LRETURN : ret == float.class ? FRETURN : ret == double.class ? DRETURN : ret.isPrimitive() ? IRETURN : ARETURN);
 		out.u2(0).u2(0); // exception handlers, attributes
 
 		// BootstrapMethods: StableInvoker.bootstrap, without arguments
 		out.u2(1).u2(15).u4(6).u2(1).u2(14).u2(0);
 		return out.toByteArray();
 	}
+
+	// The opcodes used in the class file of the stable invokers, read once: Opcode is an enum, not constants.
+	private static final int ALOAD_0 = Opcode.ALOAD_0.bytecode();
+	private static final int INVOKESPECIAL = Opcode.INVOKESPECIAL.bytecode();
+	private static final int INVOKEDYNAMIC = Opcode.INVOKEDYNAMIC.bytecode();
+	private static final int ILOAD = Opcode.ILOAD.bytecode();
+	private static final int LLOAD = Opcode.LLOAD.bytecode();
+	private static final int FLOAD = Opcode.FLOAD.bytecode();
+	private static final int DLOAD = Opcode.DLOAD.bytecode();
+	private static final int ALOAD = Opcode.ALOAD.bytecode();
+	private static final int RETURN = Opcode.RETURN.bytecode();
+	private static final int IRETURN = Opcode.IRETURN.bytecode();
+	private static final int LRETURN = Opcode.LRETURN.bytecode();
+	private static final int FRETURN = Opcode.FRETURN.bytecode();
+	private static final int DRETURN = Opcode.DRETURN.bytecode();
+	private static final int ARETURN = Opcode.ARETURN.bytecode();
 
 	/**
 	 * The start of the class file of the stable invokers, up to and including the constant pool entries that never change.
@@ -308,30 +330,31 @@ public final class StableInvoker<T> {
 	private static final byte[] INVOKER_CONSTRUCTOR;
 
 	static {
+		MethodType bootstrap = MethodType.methodType(CallSite.class, MethodHandles.Lookup.class, String.class, MethodType.class);
 		ClassFileBytes start = new ClassFileBytes(512);
-		start.u4(0xCAFEBABE).u2(0).u2(61); // Java 17
+		start.u4(ClassFile.MAGIC_NUMBER).u2(0).u2(ClassFile.JAVA_17_VERSION);
 		start.u2(24); // constant pool count
-		start.utf8("java/lang/Object"); // 1
-		start.u1(7).u2(1); // 2
-		start.utf8("<init>"); // 3
-		start.utf8("()V"); // 4
-		start.u1(12).u2(3).u2(4); // 5
-		start.u1(10).u2(2).u2(5); // 6: Methodref Object.<init>
-		start.utf8("Code"); // 7
+		start.utf8(Object.class.getName().replace('.', '/')); // 1
+		start.u1(PoolEntry.TAG_CLASS).u2(1); // 2
+		start.utf8(ConstantDescs.INIT_NAME); // 3
+		start.utf8(MethodType.methodType(void.class).toMethodDescriptorString()); // 4
+		start.u1(PoolEntry.TAG_NAME_AND_TYPE).u2(3).u2(4); // 5
+		start.u1(PoolEntry.TAG_METHODREF).u2(2).u2(5); // 6: Object.<init>
+		start.utf8(Attributes.NAME_CODE); // 7
 		start.utf8(StableInvoker.class.getName().replace('.', '/')); // 8
-		start.u1(7).u2(8); // 9
+		start.u1(PoolEntry.TAG_CLASS).u2(8); // 9
 		start.utf8("bootstrap"); // 10
-		start.utf8("(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;"); // 11
-		start.u1(12).u2(10).u2(11); // 12
-		start.u1(10).u2(9).u2(12); // 13: Methodref StableInvoker.bootstrap
-		start.u1(15).u1(6).u2(13); // 14: MethodHandle REF_invokeStatic
-		start.utf8("BootstrapMethods"); // 15
+		start.utf8(bootstrap.toMethodDescriptorString()); // 11
+		start.u1(PoolEntry.TAG_NAME_AND_TYPE).u2(10).u2(11); // 12
+		start.u1(PoolEntry.TAG_METHODREF).u2(9).u2(12); // 13: StableInvoker.bootstrap
+		start.u1(PoolEntry.TAG_METHOD_HANDLE).u1(MethodHandleInfo.REF_invokeStatic).u2(13); // 14
+		start.utf8(Attributes.NAME_BOOTSTRAP_METHODS); // 15
 		INVOKER_CLASS_START = start.toByteArray();
 
 		ClassFileBytes constructor = new ClassFileBytes(32);
-		constructor.u2(0x0001).u2(3).u2(4); // public <init>()V
-		constructor.u2(1).u2(7).u4(12 + 5).u2(1).u2(1).u4(5);
-		constructor.u1(0x2a).u1(0xb7).u2(6).u1(0xb1); // aload_0, invokespecial Object.<init>, return
+		constructor.u2(ClassFile.ACC_PUBLIC).u2(3).u2(4); // <init>()V
+		constructor.u2(1).u2(7).u4(12 + 5).u2(1).u2(1).u4(5); // Code attribute: max stack 1, max locals 1, 5 bytes
+		constructor.u1(ALOAD_0).u1(INVOKESPECIAL).u2(6).u1(RETURN);
 		constructor.u2(0).u2(0);
 		INVOKER_CONSTRUCTOR = constructor.toByteArray();
 	}
@@ -376,7 +399,7 @@ public final class StableInvoker<T> {
 		 * A {@code CONSTANT_Utf8} entry, in the modified UTF-8 of class files.
 		 */
 		ClassFileBytes utf8(String value) {
-			u1(1);
+			u1(PoolEntry.TAG_UTF8);
 			int lengthAt = length;
 			u2(0);
 
