@@ -24,6 +24,7 @@ import java.lang.classfile.Label;
 import java.lang.classfile.MethodModel;
 import java.lang.classfile.TypeKind;
 import java.lang.constant.ClassDesc;
+import java.lang.constant.ConstantDesc;
 import java.lang.constant.ConstantDescs;
 import java.lang.constant.DynamicConstantDesc;
 import java.lang.constant.MethodTypeDesc;
@@ -138,7 +139,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 * Everything the bytecode of a loop invoker depends on, apart from the listener interface.
 	 * Invokers with the same key share their class.
 	 */
-	private record LoopKey(Mode mode, int threadedParam, PassKind pass, ExceptionHandling exceptions) { }
+	private record LoopKey(Mode mode, int threadedParam, PassKind pass, ExceptionHandling exceptions, @Nullable Object constant) { }
 
 	/**
 	 * How a short-circuiting invoker compares the results of the listeners with the pass value.
@@ -154,7 +155,11 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		/**
 		 * By identity with a reference, which a loop invoker stores in a field.
 		 */
-		STORED
+		STORED,
+		/**
+		 * By value with an {@code int}, {@code long}, {@code float} or {@code double}, a constant in the bytecode.
+		 */
+		CONSTANT
 	}
 
 	final Class<T> type;
@@ -174,8 +179,17 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		this.passValue = passValue;
 		this.threadedParam = threadedParam;
 		this.exceptions = exceptions;
-		this.loopKey = new LoopKey(mode, threadedParam, passKind(mode, passValue), exceptions);
+		boolean constant = comparesPrimitive(mode, method);
+		this.loopKey = new LoopKey(mode, threadedParam, constant ? PassKind.CONSTANT : passKind(mode, passValue), exceptions, constant ? passValue : null);
 		this.lookup = lookup;
+	}
+
+	/**
+	 * Whether the results are compared with a pass value of a primitive type other than {@code boolean}.
+	 */
+	private static boolean comparesPrimitive(Mode mode, Method method) {
+		Class<?> ret = method.getReturnType();
+		return mode == Mode.SHORT_CIRCUIT && ret.isPrimitive() && ret != boolean.class;
 	}
 
 	private static PassKind passKind(Mode mode, @Nullable Object passValue) {
@@ -285,7 +299,14 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				if (ret == boolean.class) {
 					if (!(pass instanceof Boolean)) throw new IllegalArgumentException(where + " returns boolean, use STOP_ON_FALSE or STOP_ON_TRUE");
 				} else if (ret.isPrimitive()) {
-					throw new IllegalArgumentException(where + " returns " + ret.getName() + ", which is not supported by this invoker factory");
+					boolean fits = ret == int.class && pass instanceof Integer || ret == long.class && pass instanceof Long
+							|| ret == float.class && pass instanceof Float || ret == double.class && pass instanceof Double;
+
+					if (!fits) {
+						String passType = pass == null ? "null" : "a " + pass.getClass().getName();
+						throw new IllegalArgumentException(where + " returns " + ret.getName() + ", but the pass value is " + passType
+								+ ": only int, long, float and double pass values of the same type are supported");
+					}
 				} else if (pass != null && !ret.isInstance(pass)) {
 					throw new IllegalArgumentException(where + " returns " + ret.getName() + ", but the pass value is a " + pass.getClass().getName());
 				}
@@ -305,10 +326,13 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Whether a single listener can be its own invoker. Not when its exceptions are handled.
+	 * Whether a single listener can be its own invoker. Not when its exceptions are handled, and not when its result is compared
+	 * with a {@code float} or {@code double} pass value: {@code -0.0} is equal to {@code 0.0}, and the pass value is returned for it.
 	 */
 	boolean passesSingleListener() {
-		return exceptions == ExceptionHandling.PROPAGATE;
+		Class<?> ret = method.getReturnType();
+		boolean floatingPass = mode == Mode.SHORT_CIRCUIT && (ret == float.class || ret == double.class);
+		return exceptions == ExceptionHandling.PROPAGATE && !floatingPass;
 	}
 
 	/**
@@ -436,7 +460,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	// ---- Class generation ----
 
 	private boolean storesPass() {
-		return mode == Mode.SHORT_CIRCUIT && passValue != null && method.getReturnType() != boolean.class;
+		return mode == Mode.SHORT_CIRCUIT && passValue != null && !method.getReturnType().isPrimitive();
 	}
 
 	private ClassDesc listenerDesc() {
@@ -948,9 +972,22 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 			}
 			case CHAIN -> code.storeLocal(TypeKind.from(method.getReturnType()), code.parameterSlot(threadedParam));
 			case SHORT_CIRCUIT -> {
-				code.dup();
+				// long and double take two stack slots
+				boolean wide = method.getReturnType() == long.class || method.getReturnType() == double.class;
+
+				if (wide) {
+					code.dup2();
+				} else {
+					code.dup();
+				}
+
 				branchIfNotPass(code, self, returnDesc, early, passIndex);
-				code.pop();
+
+				if (wide) {
+					code.pop2();
+				} else {
+					code.pop();
+				}
 			}
 		}
 	}
@@ -962,12 +999,30 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 * @param passIndex the class data index of the pass value in an unrolled invoker, or -1 in a loop invoker, where it is a field.
 	 */
 	private void branchIfNotPass(CodeBuilder code, ClassDesc self, ClassDesc returnDesc, Label target, int passIndex) {
-		if (method.getReturnType() == boolean.class) {
+		Class<?> ret = method.getReturnType();
+
+		if (ret == boolean.class) {
 			if ((Boolean) passValue) {
 				code.ifeq(target);
 			} else {
 				code.ifne(target);
 			}
+		} else if (ret == int.class) {
+			code.loadConstant((Integer) passValue);
+			code.if_icmpne(target);
+		} else if (ret == long.class) {
+			code.loadConstant((Long) passValue);
+			code.lcmp();
+			code.ifne(target);
+		} else if (ret == float.class) {
+			// Like !=: NaN is not equal to anything, fcmpl gives -1.
+			code.loadConstant((Float) passValue);
+			code.fcmpl();
+			code.ifne(target);
+		} else if (ret == double.class) {
+			code.loadConstant((Double) passValue);
+			code.dcmpl();
+			code.ifne(target);
 		} else if (passValue == null) {
 			code.ifnonnull(target);
 		} else {
@@ -979,6 +1034,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	private void pushPass(CodeBuilder code, ClassDesc self, ClassDesc returnDesc, int passIndex) {
 		if (method.getReturnType() == boolean.class) {
 			code.loadConstant((Boolean) passValue ? 1 : 0);
+		} else if (comparesPrimitive(mode, method)) {
+			code.loadConstant((ConstantDesc) passValue);
 		} else if (passValue == null) {
 			code.aconst_null();
 		} else {
