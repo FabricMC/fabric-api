@@ -122,9 +122,10 @@ public class EventDelegatingTest {
 		try {
 			int initial = EventFactoryImpl.retargetCount(e);
 			e.register(tag("a")); // the listener itself
-			e.register(tag("b")); // the loop invoker of the event
+			e.register(tag("b")); // creates the loop invoker of the event when it is first fired
+			assertEquals(2, fire(e).size()); // the loop invoker
 			onLoop = EventFactoryImpl.retargetCount(e);
-			assertEquals(initial + 2, onLoop);
+			assertEquals(initial + 3, onLoop);
 
 			for (int i = 0; i < 10; i++) {
 				e.register(tag("c" + i));
