@@ -63,7 +63,7 @@ abstract class ClientPacketListenerMixin {
 		final CommandDispatcher<FabricClientCommandSource> dispatcher = new CommandDispatcher<>();
 		ClientCommandInternals.setActiveDispatcher(dispatcher);
 		ClientCommandRegistrationCallback.EVENT.invoker().register(dispatcher, CommandBuildContext.simple(this.enabledFeatures));
-		ClientCommandInternals.finalizeInit();
+		ClientCommandInternals.finalizeInit((FabricClientCommandSource) suggestionsProvider);
 		ClientCommandInternals.addCommands((ClientPacketListener) (Object) this);
 	}
 

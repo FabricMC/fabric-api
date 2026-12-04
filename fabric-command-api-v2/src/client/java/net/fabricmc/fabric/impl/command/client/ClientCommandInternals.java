@@ -82,42 +82,44 @@ public final class ClientCommandInternals {
 	 * @return true if the command should not be sent to the server, false otherwise
 	 */
 	public static boolean executeCommand(String command, FabricClientCommandSource source, @Nullable FabricClientCommandSource restrictedSource) {
-		Profiler.get().push(command);
+		return CommandBoxAccessor.fabric$runWithParseContext(() -> {
+			Profiler.get().push(command);
 
-		try {
-			if (restrictedSource != null) {
-				if (requiresConfirmation(command, source, restrictedSource)) {
-					openSendConfirmationWindow(command, "multiplayer.confirm_command.permissions_required", () -> {
-						executeCommand(command, source, null);
-					});
+			try {
+				if (restrictedSource != null) {
+					if (requiresConfirmation(command, source, restrictedSource)) {
+						openSendConfirmationWindow(command, "multiplayer.confirm_command.permissions_required", () -> {
+							executeCommand(command, source, null);
+						});
 
-					return true;
+						return true;
+					}
 				}
+
+				// TODO: Check for server commands before executing.
+				//   This requires parsing the command, checking if they match a server command
+				//   and then executing the command with the parse results.
+				activeDispatcher.execute(command, source);
+				return true;
+			} catch (CommandSyntaxException e) {
+				boolean ignored = isIgnoredException(e.getType());
+
+				if (ignored) {
+					LOGGER.debug("Syntax exception for client-sided command '{}'", command, e);
+					return false;
+				}
+
+				LOGGER.warn("Syntax exception for client-sided command '{}'", command, e);
+				source.sendError(getErrorMessage(e));
+				return true;
+			} catch (Exception e) {
+				LOGGER.warn("Error while executing client-sided command '{}'", command, e);
+				source.sendError(Component.nullToEmpty(e.getMessage()));
+				return true;
+			} finally {
+				Profiler.get().pop();
 			}
-
-			// TODO: Check for server commands before executing.
-			//   This requires parsing the command, checking if they match a server command
-			//   and then executing the command with the parse results.
-			activeDispatcher.execute(command, source);
-			return true;
-		} catch (CommandSyntaxException e) {
-			boolean ignored = isIgnoredException(e.getType());
-
-			if (ignored) {
-				LOGGER.debug("Syntax exception for client-sided command '{}'", command, e);
-				return false;
-			}
-
-			LOGGER.warn("Syntax exception for client-sided command '{}'", command, e);
-			source.sendError(getErrorMessage(e));
-			return true;
-		} catch (Exception e) {
-			LOGGER.warn("Error while executing client-sided command '{}'", command, e);
-			source.sendError(Component.nullToEmpty(e.getMessage()));
-			return true;
-		} finally {
-			Profiler.get().pop();
-		}
+		}, source);
 	}
 
 	private static boolean requiresConfirmation(String command, FabricClientCommandSource source, FabricClientCommandSource restrictedSource) {
@@ -185,7 +187,7 @@ public final class ClientCommandInternals {
 	 * Runs final initialization tasks such as {@link CommandDispatcher#findAmbiguities(AmbiguityConsumer)}
 	 * on the command dispatcher. Also registers a {@code /fcc help} command if there are other commands present.
 	 */
-	public static void finalizeInit() {
+	public static void finalizeInit(FabricClientCommandSource source) {
 		if (!activeDispatcher.getRoot().getChildren().isEmpty()) {
 			// Register an API command if there are other commands;
 			// these helpers are not needed if there are no client commands
@@ -197,10 +199,13 @@ public final class ClientCommandInternals {
 			activeDispatcher.register(literal(SHORT_API_COMMAND_NAME).redirect(mainNode));
 		}
 
-		// noinspection CodeBlock2Expr
-		activeDispatcher.findAmbiguities((parent, child, sibling, inputs) -> {
-			LOGGER.warn("Ambiguity between arguments {} and {} with inputs: {}", activeDispatcher.getPath(child), activeDispatcher.getPath(sibling), inputs);
-		});
+		CommandBoxAccessor.fabric$runWithParseContext(() -> {
+			// noinspection CodeBlock2Expr
+			activeDispatcher.findAmbiguities((_, child, sibling, inputs) -> {
+				LOGGER.warn("Ambiguity between arguments {} and {} with inputs: {}", activeDispatcher.getPath(child), activeDispatcher.getPath(sibling), inputs);
+			});
+			return null;
+		}, source);
 	}
 
 	private static int executeRootHelp(CommandContext<FabricClientCommandSource> context) {
