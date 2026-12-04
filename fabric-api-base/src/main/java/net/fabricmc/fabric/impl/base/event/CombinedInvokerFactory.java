@@ -23,8 +23,8 @@ import java.lang.classfile.CodeBuilder;
 import java.lang.classfile.Label;
 import java.lang.classfile.MethodModel;
 import java.lang.classfile.TypeKind;
-import java.lang.classfile.attribute.CodeAttribute;
 import java.lang.constant.ClassDesc;
+import java.lang.constant.ConstantDesc;
 import java.lang.constant.ConstantDescs;
 import java.lang.constant.DynamicConstantDesc;
 import java.lang.constant.MethodTypeDesc;
@@ -37,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -90,14 +91,30 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The most listeners that get an unrolled invoker. Throughput of both kinds of invokers falls steeply past about 32 listeners anyway.
+	 * The most listeners that get an unrolled invoker. Large ones are split into chunk methods, so the JIT still inlines every listener
+	 * call, or at least calls each chunk directly. Beyond this, generating and compiling it costs more than it is worth.
 	 */
-	static final int MAX_UNROLLED = 128;
+	static final int MAX_UNROLLED = 1024;
 	/**
 	 * The JIT does not compile methods with more bytecode than this ({@code -XX:-DontCompileHugeMethods}).
 	 * An unrolled invoker that would be larger, because of many listeners with many parameters or exception handlers, is not used.
 	 */
 	private static final int HUGE_METHOD_LIMIT = 8000;
+	/**
+	 * The JIT inlines a hot method only if it has at most 325 bytes of bytecode ({@code -XX:FreqInlineSize}). The methods of an
+	 * unrolled invoker are kept below this, with some margin, by splitting its listeners into chunk methods if needed.
+	 */
+	private static final int INLINE_BUDGET = 300;
+	/**
+	 * The name of the chunk methods of an unrolled invoker, followed by the range of listeners they call, like
+	 * {@code listeners-0-15}. Not a valid Java identifier, so it cannot clash with the method of the listener interface.
+	 */
+	private static final String CHUNK_PREFIX = "listeners-";
+	/**
+	 * The static method of an unrolled invoker that loads every entry of its class data once, see {@link #generateUnrolled}.
+	 * Not a valid Java identifier either.
+	 */
+	private static final String RESOLVE_CONSTANTS = "resolve-constants";
 	private static final Logger LOGGER = LoggerFactory.getLogger("fabric-api-base");
 	private static final @Nullable Path DUMP_DIR = System.getProperty("fabric.event.dumpInvokers") != null
 			? Path.of(System.getProperty("fabric.event.dumpInvokers")) : null;
@@ -122,7 +139,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 * Everything the bytecode of a loop invoker depends on, apart from the listener interface.
 	 * Invokers with the same key share their class.
 	 */
-	private record LoopKey(Mode mode, int threadedParam, PassKind pass, ExceptionHandling exceptions) { }
+	private record LoopKey(Mode mode, int threadedParam, PassKind pass, ExceptionHandling exceptions, @Nullable Object constant) { }
 
 	/**
 	 * How a short-circuiting invoker compares the results of the listeners with the pass value.
@@ -138,7 +155,11 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		/**
 		 * By identity with a reference, which a loop invoker stores in a field.
 		 */
-		STORED
+		STORED,
+		/**
+		 * By value with an {@code int}, {@code long}, {@code float} or {@code double}, a constant in the bytecode.
+		 */
+		CONSTANT
 	}
 
 	final Class<T> type;
@@ -158,8 +179,17 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		this.passValue = passValue;
 		this.threadedParam = threadedParam;
 		this.exceptions = exceptions;
-		this.loopKey = new LoopKey(mode, threadedParam, passKind(mode, passValue), exceptions);
+		boolean constant = comparesPrimitive(mode, method);
+		this.loopKey = new LoopKey(mode, threadedParam, constant ? PassKind.CONSTANT : passKind(mode, passValue), exceptions, constant ? passValue : null);
 		this.lookup = lookup;
+	}
+
+	/**
+	 * Whether the results are compared with a pass value of a primitive type other than {@code boolean}.
+	 */
+	private static boolean comparesPrimitive(Mode mode, Method method) {
+		Class<?> ret = method.getReturnType();
+		return mode == Mode.SHORT_CIRCUIT && ret.isPrimitive() && ret != boolean.class;
 	}
 
 	private static PassKind passKind(Mode mode, @Nullable Object passValue) {
@@ -269,7 +299,14 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				if (ret == boolean.class) {
 					if (!(pass instanceof Boolean)) throw new IllegalArgumentException(where + " returns boolean, use STOP_ON_FALSE or STOP_ON_TRUE");
 				} else if (ret.isPrimitive()) {
-					throw new IllegalArgumentException(where + " returns " + ret.getName() + ", which is not supported by this invoker factory");
+					boolean fits = ret == int.class && pass instanceof Integer || ret == long.class && pass instanceof Long
+							|| ret == float.class && pass instanceof Float || ret == double.class && pass instanceof Double;
+
+					if (!fits) {
+						String passType = pass == null ? "null" : "a " + pass.getClass().getName();
+						throw new IllegalArgumentException(where + " returns " + ret.getName() + ", but the pass value is " + passType
+								+ ": only int, long, float and double pass values of the same type are supported");
+					}
 				} else if (pass != null && !ret.isInstance(pass)) {
 					throw new IllegalArgumentException(where + " returns " + ret.getName() + ", but the pass value is a " + pass.getClass().getName());
 				}
@@ -289,10 +326,13 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Whether a single listener can be its own invoker. Not when its exceptions are handled.
+	 * Whether a single listener can be its own invoker. Not when its exceptions are handled, and not when its result is compared
+	 * with a {@code float} or {@code double} pass value: {@code -0.0} is equal to {@code 0.0}, and the pass value is returned for it.
 	 */
 	boolean passesSingleListener() {
-		return exceptions == ExceptionHandling.PROPAGATE;
+		Class<?> ret = method.getReturnType();
+		boolean floatingPass = mode == Mode.SHORT_CIRCUIT && (ret == float.class || ret == double.class);
+		return exceptions == ExceptionHandling.PROPAGATE && !floatingPass;
 	}
 
 	/**
@@ -300,6 +340,13 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 */
 	int minUnrolled() {
 		return passesSingleListener() ? 2 : 1;
+	}
+
+	/**
+	 * Whether that many listeners get an unrolled invoker.
+	 */
+	boolean unrolls(int listeners) {
+		return listeners >= minUnrolled() && listeners <= MAX_UNROLLED;
 	}
 
 	/**
@@ -363,7 +410,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		try {
 			byte[] bytes = generateUnrolledBytes(n);
 
-			if (listenerMethodSize(bytes) > HUGE_METHOD_LIMIT) {
+			if (bytes == null) {
 				return null; // would never be compiled, the loop is faster
 			}
 
@@ -371,15 +418,20 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				dump(bytes, "Unrolled" + n);
 			}
 
-			// The listeners (and the pass value) are the class data of the hidden class, and the generated code loads them
-			// as dynamic constants. They are true constants for the JIT, which knows the exact class of every listener.
-			List<Object> data = new ArrayList<>(Arrays.asList((Object[]) listeners));
+			// The listeners (and the pass value) are the class data of the hidden class, an immutable list, and the generated code
+			// loads them as dynamic constants. They are true constants for the JIT, which knows the exact class of every listener.
+			Object[] data = Arrays.copyOf(listeners, n + (storesPass() ? 1 : 0), Object[].class);
 
 			if (storesPass()) {
-				data.add(passValue);
+				data[n] = passValue;
 			}
 
-			MethodHandles.Lookup hidden = lookup.defineHiddenClassWithClassData(bytes, data, true);
+			MethodHandles.Lookup hidden = lookup.defineHiddenClassWithClassData(bytes, List.of(data), true);
+
+			// Each listener is a dynamic constant, resolved the first time it is loaded, which costs a bootstrap method call.
+			// Resolve them all here, on the background thread, rather than the first time the event is fired.
+			hidden.findStatic(hidden.lookupClass(), RESOLVE_CONSTANTS, MethodType.methodType(void.class)).invokeExact();
+
 			return (T) hidden.findConstructor(hidden.lookupClass(), MethodType.methodType(void.class)).invoke();
 		} catch (Throwable t) {
 			LOGGER.warn("Could not generate an unrolled invoker for {}, keeping the loop", type.getName(), t);
@@ -389,22 +441,26 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The bytecode size of the listener method of a generated class.
+	 * The bytecode size of every method of a generated class, by name.
 	 */
-	private int listenerMethodSize(byte[] bytes) {
+	private static Map<String, Integer> methodSizes(byte[] bytes) {
+		Map<String, Integer> sizes = new HashMap<>();
+
 		for (MethodModel m : ClassFile.of().parse(bytes).methods()) {
-			if (m.methodName().equalsString(method.getName())) {
-				return m.findAttribute(Attributes.code()).map(CodeAttribute::codeLength).orElse(0);
-			}
+			m.findAttribute(Attributes.code()).ifPresent(code -> sizes.put(m.methodName().stringValue(), code.codeLength()));
 		}
 
-		return 0;
+		return sizes;
+	}
+
+	private static int largestChunk(byte[] bytes) {
+		return methodSizes(bytes).entrySet().stream().filter(e -> e.getKey().startsWith(CHUNK_PREFIX)).mapToInt(Map.Entry::getValue).max().orElse(0);
 	}
 
 	// ---- Class generation ----
 
 	private boolean storesPass() {
-		return mode == Mode.SHORT_CIRCUIT && passValue != null && method.getReturnType() != boolean.class;
+		return mode == Mode.SHORT_CIRCUIT && passValue != null && !method.getReturnType().isPrimitive();
 	}
 
 	private ClassDesc listenerDesc() {
@@ -444,7 +500,6 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		ClassDesc array = listener.arrayType();
 		ClassDesc returnDesc = method.getReturnType().describeConstable().orElseThrow();
 		boolean storePass = storesPass();
-		Class<?> returnClass = method.getReturnType();
 
 		byte[] bytes = ClassFile.of().build(self, cb -> {
 			cb.withFlags(ClassFile.ACC_FINAL | ClassFile.ACC_SYNTHETIC);
@@ -478,7 +533,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				int arraySlot = code.allocateLocal(TypeKind.REFERENCE);
 				int indexSlot = code.allocateLocal(TypeKind.INT);
 				int accSlot = accumulatorSlot(code);
-				int pendingSlot = pendingSlot(code);
+				Pending pending = localPending(code);
 				List<Consumer<CodeBuilder>> handlers = new ArrayList<>();
 				Label top = code.newLabel();
 				Label end = code.newLabel();
@@ -501,36 +556,13 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 					c.aload(arraySlot);
 					c.iload(indexSlot);
 					c.aaload();
-				}, c -> combineResult(c, self, returnDesc, early, -1, accSlot), pendingSlot, handlers);
+				}, c -> combineResult(c, self, returnDesc, early, -1, accSlot), pending, handlers);
 
 				code.iinc(indexSlot, 1);
 				code.goto_(top);
 
 				code.labelBinding(end);
-
-				switch (mode) {
-					case VOID -> {
-						rethrowPending(code, pendingSlot);
-						code.return_();
-					}
-					case ALL_MATCH, ANY_MATCH -> {
-						if (accSlot >= 0) code.iload(accSlot);
-						rethrowPending(code, pendingSlot);
-						code.ireturn();
-					}
-					case CHAIN -> {
-						code.loadLocal(TypeKind.from(returnClass), code.parameterSlot(threadedParam));
-						rethrowPending(code, pendingSlot);
-						code.return_(TypeKind.from(returnClass));
-					}
-					case SHORT_CIRCUIT -> {
-						pushPass(code, self, returnDesc, -1);
-						code.labelBinding(early);
-						rethrowPending(code, pendingSlot);
-						code.return_(TypeKind.from(returnClass));
-					}
-				}
-
+				emitReturn(code, self, returnDesc, accSlot, pending, early, -1);
 				emitHandlers(code, handlers);
 			});
 		});
@@ -548,14 +580,42 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Generates the class of an unrolled invoker for {@code n} listeners. It has no state:
-	 * listener {@code i} is the class data entry {@code i}, the pass value is the entry {@code n}.
+	 * Generates the class of an unrolled invoker for {@code n} listeners. If its method would be too large for the JIT to inline it,
+	 * the listeners are split into chunk methods that are small enough, called in order by the method of the listener interface.
+	 *
+	 * @return the class, or {@code null} if a method would still be too large to be compiled at all.
 	 */
-	private byte[] generateUnrolledBytes(int n) {
+	private byte @Nullable [] generateUnrolledBytes(int n) {
+		byte[] bytes = generateUnrolledBytes(n, n);
+		int size = methodSizes(bytes).get(method.getName());
+
+		if (size > INLINE_BUDGET) {
+			int chunk = (int) Math.max(1, (long) INLINE_BUDGET * n / size);
+			bytes = generateUnrolledBytes(n, chunk);
+
+			while (chunk > 1 && largestChunk(bytes) > INLINE_BUDGET) {
+				chunk--;
+				bytes = generateUnrolledBytes(n, chunk);
+			}
+		}
+
+		for (int methodSize : methodSizes(bytes).values()) {
+			if (methodSize > HUGE_METHOD_LIMIT) return null;
+		}
+
+		return bytes;
+	}
+
+	/**
+	 * Generates the class of an unrolled invoker for {@code n} listeners, in chunks of {@code chunk} listeners if it is less than {@code n}.
+	 * It has no state: listener {@code i} is the class data entry {@code i}, the pass value is the entry {@code n}.
+	 */
+	private byte[] generateUnrolledBytes(int n, int chunk) {
 		ClassDesc self = ClassDesc.of(type.getPackageName(), "FabricEvent$Unrolled" + n);
 		ClassDesc listener = listenerDesc();
-		ClassDesc returnDesc = method.getReturnType().describeConstable().orElseThrow();
-		Class<?> returnClass = method.getReturnType();
+		boolean sharedPending = exceptions == ExceptionHandling.ADD_SUPPRESSED;
+		// Without a result, the chunks pass the exception to rethrow along instead of sharing an array, see chunkDesc.
+		boolean threadedPending = sharedPending && mode == Mode.VOID;
 
 		return ClassFile.of().build(self, cb -> {
 			cb.withFlags(ClassFile.ACC_FINAL | ClassFile.ACC_SYNTHETIC);
@@ -567,46 +627,176 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				code.return_();
 			});
 
-			cb.withMethodBody(method.getName(), methodDesc(), ClassFile.ACC_PUBLIC, code -> {
-				int accSlot = accumulatorSlot(code);
-				int pendingSlot = pendingSlot(code);
-				List<Consumer<CodeBuilder>> handlers = new ArrayList<>();
-				Label done = code.newLabel();
-				startAccumulator(code, accSlot);
-
+			cb.withMethodBody(RESOLVE_CONSTANTS, ConstantDescs.MTD_void, ClassFile.ACC_STATIC, code -> {
 				for (int i = 0; i < n; i++) {
-					int index = i;
-					callListener(code, c -> c.ldc(classDataConstant(listener, index)), c -> combineResult(c, self, returnDesc, done, n, accSlot), pendingSlot, handlers);
+					code.ldc(classDataConstant(listener, i));
+					code.pop();
 				}
 
-				switch (mode) {
-					case VOID -> {
-						rethrowPending(code, pendingSlot);
-						code.return_();
-					}
-					case ALL_MATCH, ANY_MATCH -> {
-						if (accSlot >= 0) code.iload(accSlot);
-						rethrowPending(code, pendingSlot);
-						code.ireturn();
-					}
-					case CHAIN -> {
-						TypeKind kind = TypeKind.from(returnClass);
-						code.loadLocal(kind, code.parameterSlot(threadedParam));
-						rethrowPending(code, pendingSlot);
-						code.return_(kind);
-					}
-					case SHORT_CIRCUIT -> {
-						// Every listener returned the pass value.
-						pushPass(code, self, returnDesc, n);
-						code.labelBinding(done);
-						rethrowPending(code, pendingSlot);
-						code.return_(TypeKind.from(returnClass));
-					}
+				if (storesPass()) {
+					code.ldc(classDataConstant(method.getReturnType().describeConstable().orElseThrow(), n));
+					code.pop();
 				}
 
-				emitHandlers(code, handlers);
+				code.return_();
+			});
+
+			if (chunk >= n) {
+				cb.withMethodBody(method.getName(), methodDesc(), ClassFile.ACC_PUBLIC, code -> {
+					emitUnrolledBody(code, self, n, listenerLoads(listener, 0, n), true, localPending(code), true, false);
+				});
+				return;
+			}
+
+			// Each chunk calls its listeners and combines their results like the whole invoker would,
+			// so the method of the listener interface combines the results of the chunks in the same way.
+			List<String> chunks = new ArrayList<>();
+
+			// As few chunks as the chunk size allows, with sizes that differ by at most one listener.
+			int chunkCount = (n + chunk - 1) / chunk;
+
+			for (int i = 0; i < chunkCount; i++) {
+				int start = i * n / chunkCount;
+				int end = (i + 1) * n / chunkCount;
+				String name = CHUNK_PREFIX + start + "-" + (end - 1);
+				chunks.add(name);
+
+				cb.withMethodBody(name, chunkDesc(), ClassFile.ACC_PRIVATE | ClassFile.ACC_STATIC, code -> {
+					// The parameter after those of the listener method, which only ADD_SUPPRESSED chunks have.
+					int last = sharedPending ? code.parameterSlot(method.getParameterCount()) : -1;
+
+					if (threadedPending) {
+						// The exception to rethrow so far is the last parameter, and is returned.
+						emitUnrolledBody(code, self, n, listenerLoads(listener, start, end), true, new Pending(last, false), false, true);
+					} else {
+						// The exception to rethrow is shared by all chunks, through an array passed as the last parameter.
+						Pending pending = sharedPending ? new Pending(last, true) : null;
+						emitUnrolledBody(code, self, n, listenerLoads(listener, start, end), true, pending, false, false);
+					}
+				});
+			}
+
+			cb.withMethodBody(method.getName(), methodDesc(), ClassFile.ACC_PUBLIC, code -> {
+				Pending pending = null;
+
+				if (threadedPending) {
+					pending = localPending(code);
+				} else if (sharedPending) {
+					int slot = code.allocateLocal(TypeKind.REFERENCE);
+					code.iconst_1();
+					code.anewarray(CD_EXCEPTION);
+					code.astore(slot);
+					pending = new Pending(slot, true);
+				}
+
+				Pending shared = pending;
+				List<Consumer<CodeBuilder>> calls = new ArrayList<>();
+
+				for (String name : chunks) {
+					calls.add(c -> {
+						loadParams(c);
+						if (shared != null) c.aload(shared.slot());
+						c.invokestatic(self, name, chunkDesc());
+						if (threadedPending) c.astore(shared.slot());
+					});
+				}
+
+				emitUnrolledBody(code, self, n, calls, false, pending, true, false);
 			});
 		});
+	}
+
+	/**
+	 * The descriptor of the chunk methods of an unrolled invoker: static, like the method of the listener interface.
+	 * For {@link ExceptionHandling#ADD_SUPPRESSED}, the chunks also need the exception to rethrow so far. Without a result
+	 * ({@link Mode#VOID}), it is an additional last parameter, which they return. Otherwise, it is the only element of an array,
+	 * shared by all chunks, as the last parameter: that array is not allocated when the JIT inlines every chunk, but it is
+	 * when it does not, so it is only used when the chunks return something else.
+	 */
+	private MethodTypeDesc chunkDesc() {
+		MethodTypeDesc desc = methodDesc();
+
+		if (exceptions != ExceptionHandling.ADD_SUPPRESSED) return desc;
+		if (mode == Mode.VOID) return desc.insertParameterTypes(desc.parameterCount(), CD_EXCEPTION).changeReturnType(CD_EXCEPTION);
+		return desc.insertParameterTypes(desc.parameterCount(), CD_EXCEPTION.arrayType());
+	}
+
+	/**
+	 * Pushes listener {@code i} of an unrolled invoker, for {@code from <= i < to}.
+	 */
+	private static List<Consumer<CodeBuilder>> listenerLoads(ClassDesc listener, int from, int to) {
+		List<Consumer<CodeBuilder>> loads = new ArrayList<>(to - from);
+
+		for (int i = from; i < to; i++) {
+			int index = i;
+			loads.add(c -> c.ldc(classDataConstant(listener, index)));
+		}
+
+		return loads;
+	}
+
+	/**
+	 * Emits the body of a method of an unrolled invoker: calls each of {@code calls} in order, and combines their results.
+	 *
+	 * @param calls     with {@code listeners}, each pushes a listener, which is then called with the arguments.
+	 *                  Otherwise, each calls a chunk method and leaves its result on the stack.
+	 * @param pending   where the exception to rethrow is kept, for {@link ExceptionHandling#ADD_SUPPRESSED}.
+	 * @param rethrow   whether the pending exception is thrown before returning, which only the method of the listener interface does.
+	 * @param returnPending whether the pending exception is returned instead, by the chunks of a {@link Mode#VOID} invoker.
+	 */
+	private void emitUnrolledBody(CodeBuilder code, ClassDesc self, int n, List<Consumer<CodeBuilder>> calls, boolean listeners, @Nullable Pending pending,
+			boolean rethrow, boolean returnPending) {
+		ClassDesc returnDesc = method.getReturnType().describeConstable().orElseThrow();
+		int accSlot = listeners ? accumulatorSlot(code) : -1;
+		List<Consumer<CodeBuilder>> handlers = new ArrayList<>();
+		Label done = code.newLabel();
+		startAccumulator(code, accSlot);
+
+		for (Consumer<CodeBuilder> call : calls) {
+			Consumer<CodeBuilder> onResult = c -> combineResult(c, self, returnDesc, done, n, accSlot);
+
+			if (listeners) {
+				callListener(code, call, onResult, pending, handlers);
+			} else {
+				call.accept(code);
+				onResult.accept(code);
+			}
+		}
+
+		if (returnPending) {
+			pending.load(code);
+			code.areturn();
+		} else {
+			emitReturn(code, self, returnDesc, accSlot, rethrow ? pending : null, done, n);
+		}
+
+		emitHandlers(code, handlers);
+	}
+
+	/**
+	 * Emits the end of an invoker method: pushes the combined result and returns it, after throwing the pending exception, if any.
+	 *
+	 * @param early     where short-circuiting invokers jumped with their result.
+	 * @param passIndex the class data index of the pass value in an unrolled invoker, or -1 in a loop invoker.
+	 */
+	private void emitReturn(CodeBuilder code, ClassDesc self, ClassDesc returnDesc, int accSlot, @Nullable Pending pending, Label early, int passIndex) {
+		TypeKind kind = TypeKind.from(method.getReturnType());
+
+		switch (mode) {
+			case VOID -> { }
+			case ALL_MATCH, ANY_MATCH -> {
+				if (accSlot >= 0) code.iload(accSlot);
+			}
+			case CHAIN -> code.loadLocal(kind, code.parameterSlot(threadedParam));
+			case SHORT_CIRCUIT -> {
+				// Every listener returned the pass value.
+				pushPass(code, self, returnDesc, passIndex);
+				code.labelBinding(early);
+			}
+		}
+
+		rethrowPending(code, pending);
+		code.return_(kind);
 	}
 
 	/**
@@ -618,27 +808,57 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The local of the exception to rethrow, initialized to {@code null}, or -1 unless exceptions are {@link ExceptionHandling#ADD_SUPPRESSED}.
+	 * Where an {@link ExceptionHandling#ADD_SUPPRESSED} invoker keeps the exception to rethrow: a local,
+	 * or the only element of an array shared by the chunk methods of an unrolled invoker.
 	 */
-	private int pendingSlot(CodeBuilder code) {
-		if (exceptions != ExceptionHandling.ADD_SUPPRESSED) return -1;
+	private record Pending(int slot, boolean array) {
+		void load(CodeBuilder code) {
+			code.aload(slot);
+
+			if (array) {
+				code.iconst_0();
+				code.aaload();
+			}
+		}
+
+		/**
+		 * Stores the exception on the stack.
+		 */
+		void store(CodeBuilder code) {
+			if (array) {
+				code.aload(slot);
+				code.swap();
+				code.iconst_0();
+				code.swap();
+				code.aastore();
+			} else {
+				code.astore(slot);
+			}
+		}
+	}
+
+	/**
+	 * A local for the exception to rethrow, initialized to {@code null}, or {@code null} unless exceptions are {@link ExceptionHandling#ADD_SUPPRESSED}.
+	 */
+	private @Nullable Pending localPending(CodeBuilder code) {
+		if (exceptions != ExceptionHandling.ADD_SUPPRESSED) return null;
 
 		int slot = code.allocateLocal(TypeKind.REFERENCE);
 		code.aconst_null();
 		code.astore(slot);
-		return slot;
+		return new Pending(slot, false);
 	}
 
 	/**
 	 * Before a return: throws the pending exception, if any. The result to return stays on the stack.
 	 */
-	private static void rethrowPending(CodeBuilder code, int pendingSlot) {
-		if (pendingSlot < 0) return;
+	private static void rethrowPending(CodeBuilder code, @Nullable Pending pending) {
+		if (pending == null) return;
 
 		Label none = code.newLabel();
-		code.aload(pendingSlot);
+		pending.load(code);
 		code.ifnull(none);
-		code.aload(pendingSlot);
+		pending.load(code);
 		code.athrow();
 		code.labelBinding(none);
 	}
@@ -658,7 +878,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 * The handler is added to {@code handlers}, to be emitted after the end of the method by {@link #emitHandlers}:
 	 * the code of the listeners stays in one straight line, without jumps over the handlers.
 	 */
-	private void callListener(CodeBuilder code, Consumer<CodeBuilder> loadListener, Consumer<CodeBuilder> onResult, int pendingSlot, List<Consumer<CodeBuilder>> handlers) {
+	private void callListener(CodeBuilder code, Consumer<CodeBuilder> loadListener, Consumer<CodeBuilder> onResult, @Nullable Pending pending, List<Consumer<CodeBuilder>> handlers) {
 		if (exceptions == ExceptionHandling.PROPAGATE) {
 			loadListener.accept(code);
 			loadParams(code);
@@ -699,15 +919,15 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 					// and suppressing an exception in itself is an IllegalArgumentException.
 					Label notFirst = c.newLabel();
 					Label same = c.newLabel();
-					c.aload(pendingSlot);
+					pending.load(c);
 					c.ifnonnull(notFirst);
-					c.astore(pendingSlot);
+					pending.store(c);
 					c.goto_(next);
 					c.labelBinding(notFirst);
 					c.dup();
-					c.aload(pendingSlot);
+					pending.load(c);
 					c.if_acmpeq(same);
-					c.aload(pendingSlot);
+					pending.load(c);
 					c.swap();
 					c.invokevirtual(CD_THROWABLE, "addSuppressed", ADD_SUPPRESSED_DESC);
 					c.goto_(next);
@@ -752,9 +972,22 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 			}
 			case CHAIN -> code.storeLocal(TypeKind.from(method.getReturnType()), code.parameterSlot(threadedParam));
 			case SHORT_CIRCUIT -> {
-				code.dup();
+				// long and double take two stack slots
+				boolean wide = method.getReturnType() == long.class || method.getReturnType() == double.class;
+
+				if (wide) {
+					code.dup2();
+				} else {
+					code.dup();
+				}
+
 				branchIfNotPass(code, self, returnDesc, early, passIndex);
-				code.pop();
+
+				if (wide) {
+					code.pop2();
+				} else {
+					code.pop();
+				}
 			}
 		}
 	}
@@ -766,12 +999,30 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 * @param passIndex the class data index of the pass value in an unrolled invoker, or -1 in a loop invoker, where it is a field.
 	 */
 	private void branchIfNotPass(CodeBuilder code, ClassDesc self, ClassDesc returnDesc, Label target, int passIndex) {
-		if (method.getReturnType() == boolean.class) {
+		Class<?> ret = method.getReturnType();
+
+		if (ret == boolean.class) {
 			if ((Boolean) passValue) {
 				code.ifeq(target);
 			} else {
 				code.ifne(target);
 			}
+		} else if (ret == int.class) {
+			code.loadConstant((Integer) passValue);
+			code.if_icmpne(target);
+		} else if (ret == long.class) {
+			code.loadConstant((Long) passValue);
+			code.lcmp();
+			code.ifne(target);
+		} else if (ret == float.class) {
+			// Like !=: NaN is not equal to anything, fcmpl gives -1.
+			code.loadConstant((Float) passValue);
+			code.fcmpl();
+			code.ifne(target);
+		} else if (ret == double.class) {
+			code.loadConstant((Double) passValue);
+			code.dcmpl();
+			code.ifne(target);
 		} else if (passValue == null) {
 			code.ifnonnull(target);
 		} else {
@@ -783,6 +1034,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	private void pushPass(CodeBuilder code, ClassDesc self, ClassDesc returnDesc, int passIndex) {
 		if (method.getReturnType() == boolean.class) {
 			code.loadConstant((Boolean) passValue ? 1 : 0);
+		} else if (comparesPrimitive(mode, method)) {
+			code.loadConstant((ConstantDesc) passValue);
 		} else if (passValue == null) {
 			code.aconst_null();
 		} else {
@@ -801,6 +1054,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 
 	/**
 	 * The entry {@code index} of the class data of the hidden class, as a dynamic constant.
+	 * One per listener: loading the whole list once and calling {@code get} makes every listener call larger,
+	 * so less of a large invoker gets inlined.
 	 */
 	private static DynamicConstantDesc<?> classDataConstant(ClassDesc type, int index) {
 		return DynamicConstantDesc.ofNamed(ConstantDescs.BSM_CLASS_DATA_AT, ConstantDescs.DEFAULT_NAME, type, index);

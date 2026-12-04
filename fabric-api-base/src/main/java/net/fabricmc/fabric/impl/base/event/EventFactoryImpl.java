@@ -44,7 +44,7 @@ public final class EventFactoryImpl {
 	private EventFactoryImpl() { }
 
 	public static void invalidate() {
-		ARRAY_BACKED_EVENTS.forEach(ArrayBackedEvent::update);
+		ARRAY_BACKED_EVENTS.forEach(ArrayBackedEvent::invalidate);
 	}
 
 	public static <T> Function<T[], T> invoker(Class<T> type, EventFactory.Behavior behavior, EventFactory.ExceptionHandling exceptions) {
