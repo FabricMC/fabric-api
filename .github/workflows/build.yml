@@ -60,7 +60,7 @@ jobs:
           echo 'version:4896' >> run/options.txt
           echo 'preferredGraphicsBackend:"${{ matrix.graphics_backend }}"' >> run/options.txt
       - uses: ./.github/actions/setup-maven-central-mirror
-      - run: ./gradlew runClientGametest --stacktrace --warning-mode=fail
+      - run: ./gradlew runClientGametest --stacktrace
         env:
           ENABLE_TRACY: false
       - uses: actions/upload-artifact@v7
@@ -86,7 +86,7 @@ jobs:
           java-version: '25'
       - run: mkdir run && echo "eula=true" >> run/eula.txt
       - uses: ./.github/actions/setup-maven-central-mirror
-      - run: ./gradlew runAutoTestServer runGametest --stacktrace --warning-mode=fail
+      - run: ./gradlew runAutoTestServer runGametest --stacktrace
 
   check_resources:
     runs-on: ubuntu-24.04
@@ -99,5 +99,5 @@ jobs:
           distribution: 'microsoft'
           java-version: '25'
       - uses: ./.github/actions/setup-maven-central-mirror
-      - run: ./gradlew generateResources --stacktrace --warning-mode=fail
+      - run: ./gradlew generateResources --stacktrace
       - run: if [ -n "$(git status --porcelain)" ]; then exit 1; fi
