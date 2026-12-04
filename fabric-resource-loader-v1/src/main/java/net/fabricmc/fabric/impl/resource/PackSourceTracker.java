@@ -16,6 +16,8 @@
 
 package net.fabricmc.fabric.impl.resource;
 
+import java.util.Collections;
+import java.util.Map;
 import java.util.WeakHashMap;
 
 import net.minecraft.server.packs.PackResources;
@@ -33,7 +35,7 @@ import net.fabricmc.fabric.api.resource.v1.FabricResource;
  */
 public final class PackSourceTracker {
 	// Use a weak hash map so that if resource packs would be deleted, this won't keep them alive.
-	private static final WeakHashMap<PackResources, PackSource> SOURCES = new WeakHashMap<>();
+	private static final Map<PackResources, PackSource> SOURCES = Collections.synchronizedMap(new WeakHashMap<>());
 
 	/**
 	 * Gets the source of a pack.
