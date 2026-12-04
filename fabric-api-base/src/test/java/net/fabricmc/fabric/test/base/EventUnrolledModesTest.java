@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CyclicBarrier;
@@ -51,9 +52,9 @@ public class EventUnrolledModesTest {
 	private static final Random RNG = new Random(0xFAB1C);
 
 	/**
-	 * Every count up to 20, and the ones around the limit of unrolled invokers.
+	 * Every count up to 20, larger ones that are split into chunk methods, and the ones around the limit of unrolled invokers.
 	 */
-	private static final int[] COUNTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 64, 127, 128, 129, 140};
+	private static final int[] COUNTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 64, 127, 128, 129, 140, 500, 1024, 1025};
 
 	public record Res(int id) { }
 
@@ -651,23 +652,33 @@ public class EventUnrolledModesTest {
 	}
 
 	@Test
-	void unrolledInvokerTooLargeForTheJitKeepsTheLoop() {
-		// 16 long parameters and exception handlers: 128 unrolled listeners would be over the 8000 bytes of bytecode the JIT compiles.
-		for (int count : new int[] {64, 128}) {
+	void largeUnrolledInvokersAreSplitIntoChunks() {
+		// 16 long parameters and exception handlers: with many listeners, a single method would be too large for the JIT to inline,
+		// or even to compile. The exceptions of listeners in different chunks still end up in one rethrown exception.
+		for (int count : new int[] {2, 64, 128}) {
 			Event<ManyParams> event = EventFactory.create(ManyParams.class, Behavior.INVOKE_ALL, ExceptionHandling.ADD_SUPPRESSED);
 
 			for (int x = 0; x < count; x++) {
 				String id = Integer.toString(x);
-				event.register((log, a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p) -> log.add(id));
+				boolean fails = x == 0 || x == count - 1;
+				event.register((log, a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p) -> {
+					log.add(id);
+					if (fails) throw new ListenerFailure(Integer.parseInt(id));
+				});
 			}
 
 			EventFactoryImpl.awaitInvokerGeneration();
-			String name = EventFactoryImpl.underlyingInvoker(event).getClass().getName();
-			assertTrue(name.contains(count == 64 ? "FabricEvent$Unrolled64" : "FabricEvent$Loop"), count + " listeners: " + name);
+			Class<?> invoker = EventFactoryImpl.underlyingInvoker(event).getClass();
+			long chunks = Arrays.stream(invoker.getDeclaredMethods()).filter(method -> method.getName().startsWith("listeners-")).count();
+			assertTrue(invoker.getName().contains("FabricEvent$Unrolled" + count), count + " listeners: " + invoker.getName());
+			assertTrue(count == 2 ? chunks == 0 : chunks > 1, count + " listeners: " + chunks + " chunks");
 
 			List<String> log = new ArrayList<>();
-			event.invoker().run(log, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+			ListenerFailure thrown = assertThrows(ListenerFailure.class, () -> event.invoker().run(log, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16));
 			assertEquals(count, log.size());
+			assertEquals("listener 0", thrown.getMessage());
+			assertEquals(1, thrown.getSuppressed().length);
+			assertEquals("listener " + (count - 1), thrown.getSuppressed()[0].getMessage());
 		}
 	}
 
