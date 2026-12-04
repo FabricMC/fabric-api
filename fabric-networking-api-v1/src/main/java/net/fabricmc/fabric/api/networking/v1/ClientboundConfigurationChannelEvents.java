@@ -33,21 +33,13 @@ public final class ClientboundConfigurationChannelEvents {
 	 * An event for the server configuration packet listener receiving an update indicating the connected client's ability to receive packets in certain channels.
 	 * This event may be invoked at any time after login and up to disconnection.
 	 */
-	public static final Event<Register> REGISTER = EventFactory.createArrayBacked(Register.class, callbacks -> (listener, sender, server, channels) -> {
-		for (Register callback : callbacks) {
-			callback.onChannelRegister(listener, sender, server, channels);
-		}
-	});
+	public static final Event<Register> REGISTER = EventFactory.create(Register.class);
 
 	/**
 	 * An event for the server configuration packet listener receiving an update indicating the connected client's lack of ability to receive packets in certain channels.
 	 * This event may be invoked at any time after login and up to disconnection.
 	 */
-	public static final Event<Unregister> UNREGISTER = EventFactory.createArrayBacked(Unregister.class, callbacks -> (listener, sender, server, channels) -> {
-		for (Unregister callback : callbacks) {
-			callback.onChannelUnregister(listener, sender, server, channels);
-		}
-	});
+	public static final Event<Unregister> UNREGISTER = EventFactory.create(Unregister.class);
 
 	private ClientboundConfigurationChannelEvents() {
 	}

@@ -29,13 +29,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * Instead, use it to invalidate state and reinitialize lazily.
  */
 public interface InvalidateRenderStateCallback {
-	Event<InvalidateRenderStateCallback> EVENT = EventFactory.createArrayBacked(InvalidateRenderStateCallback.class,
-			(listeners) -> () -> {
-				for (InvalidateRenderStateCallback event : listeners) {
-					event.onInvalidate();
-				}
-			}
-	);
+	Event<InvalidateRenderStateCallback> EVENT = EventFactory.create(InvalidateRenderStateCallback.class);
 
 	void onInvalidate();
 }

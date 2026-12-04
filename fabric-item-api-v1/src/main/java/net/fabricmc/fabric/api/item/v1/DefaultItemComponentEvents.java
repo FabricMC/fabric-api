@@ -35,11 +35,7 @@ public final class DefaultItemComponentEvents {
 	/**
 	 * Event used to add or remove data components to known items.
 	 */
-	public static final Event<ModifyCallback> MODIFY = EventFactory.createArrayBacked(ModifyCallback.class, listeners -> context -> {
-		for (ModifyCallback listener : listeners) {
-			listener.modify(context);
-		}
-	});
+	public static final Event<ModifyCallback> MODIFY = EventFactory.create(ModifyCallback.class);
 
 	private DefaultItemComponentEvents() {
 	}

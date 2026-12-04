@@ -28,12 +28,7 @@ import net.fabricmc.fabric.api.recipe.v1.sync.SynchronizedRecipes;
  * Fabric's Recipe Sync packets.
  */
 public interface ClientRecipeSynchronizedEvent {
-	Event<ClientRecipeSynchronizedEvent> EVENT = EventFactory.createArrayBacked(ClientRecipeSynchronizedEvent.class,
-			callbacks -> ((client, recipes) -> {
-				for (ClientRecipeSynchronizedEvent callback : callbacks) {
-					callback.onRecipesSynchronized(client, recipes);
-				}
-			}));
+	Event<ClientRecipeSynchronizedEvent> EVENT = EventFactory.create(ClientRecipeSynchronizedEvent.class);
 
 	void onRecipesSynchronized(Minecraft client, SynchronizedRecipes recipes);
 }

@@ -34,11 +34,7 @@ public final class ClientLoginConnectionEvents {
 	 *
 	 * @see ClientLoginNetworking#registerReceiver(Identifier, ClientLoginNetworking.LoginQueryRequestHandler)
 	 */
-	public static final Event<Init> INIT = EventFactory.createArrayBacked(Init.class, callbacks -> (listener, client) -> {
-		for (Init callback : callbacks) {
-			callback.onLoginStart(listener, client);
-		}
-	});
+	public static final Event<Init> INIT = EventFactory.create(Init.class);
 
 	/**
 	 * An event for when the client has started receiving login queries.
@@ -54,22 +50,14 @@ public final class ClientLoginConnectionEvents {
 	 *
 	 * <p>No packets should be sent when this event is invoked.
 	 */
-	public static final Event<QueryStart> QUERY_START = EventFactory.createArrayBacked(QueryStart.class, callbacks -> (listener, client) -> {
-		for (QueryStart callback : callbacks) {
-			callback.onLoginQueryStart(listener, client);
-		}
-	});
+	public static final Event<QueryStart> QUERY_START = EventFactory.create(QueryStart.class);
 
 	/**
 	 * An event for when the client's login process has ended due to disconnection.
 	 *
 	 * <p>No packets should be sent when this event is invoked.
 	 */
-	public static final Event<Disconnect> DISCONNECT = EventFactory.createArrayBacked(Disconnect.class, callbacks -> (listener, client) -> {
-		for (Disconnect callback : callbacks) {
-			callback.onLoginDisconnect(listener, client);
-		}
-	});
+	public static final Event<Disconnect> DISCONNECT = EventFactory.create(Disconnect.class);
 
 	private ClientLoginConnectionEvents() {
 	}

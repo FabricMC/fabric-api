@@ -69,11 +69,7 @@ public final class ScreenEvents {
 	 * This event can also indicate that the previous screen has been changed.
 	 * @see ScreenEvents#AFTER_INIT
 	 */
-	public static final Event<BeforeInit> BEFORE_INIT = EventFactory.createArrayBacked(BeforeInit.class, callbacks -> (client, screen, scaledWidth, scaledHeight) -> {
-		for (BeforeInit callback : callbacks) {
-			callback.beforeInit(client, screen, scaledWidth, scaledHeight);
-		}
-	});
+	public static final Event<BeforeInit> BEFORE_INIT = EventFactory.create(BeforeInit.class);
 
 	/**
 	 * An event that is called after {@link Screen#init(int, int) a screen is initialized} to its default state.
@@ -96,11 +92,7 @@ public final class ScreenEvents {
 	 * <p>This event can also indicate that the previous screen has been closed.
 	 * @see ScreenEvents#BEFORE_INIT
 	 */
-	public static final Event<AfterInit> AFTER_INIT = EventFactory.createArrayBacked(AfterInit.class, callbacks -> (client, screen, scaledWidth, scaledHeight) -> {
-		for (AfterInit callback : callbacks) {
-			callback.afterInit(client, screen, scaledWidth, scaledHeight);
-		}
-	});
+	public static final Event<AfterInit> AFTER_INIT = EventFactory.create(AfterInit.class);
 
 	/**
 	 * An event that is called after {@link Screen#removed()} is called.

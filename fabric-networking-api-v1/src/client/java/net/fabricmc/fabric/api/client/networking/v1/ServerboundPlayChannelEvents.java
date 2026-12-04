@@ -34,21 +34,13 @@ public final class ServerboundPlayChannelEvents {
 	 * An event for the client play packet listener receiving an update indicating the connected server's ability to receive packets in certain channels.
 	 * This event may be invoked at any time after login and up to disconnection.
 	 */
-	public static final Event<Register> REGISTER = EventFactory.createArrayBacked(Register.class, callbacks -> (listener, sender, client, channels) -> {
-		for (Register callback : callbacks) {
-			callback.onChannelRegister(listener, sender, client, channels);
-		}
-	});
+	public static final Event<Register> REGISTER = EventFactory.create(Register.class);
 
 	/**
 	 * An event for the client play packet listener receiving an update indicating the connected server's lack of ability to receive packets in certain channels.
 	 * This event may be invoked at any time after login and up to disconnection.
 	 */
-	public static final Event<Unregister> UNREGISTER = EventFactory.createArrayBacked(Unregister.class, callbacks -> (listener, sender, client, channels) -> {
-		for (Unregister callback : callbacks) {
-			callback.onChannelUnregister(listener, sender, client, channels);
-		}
-	});
+	public static final Event<Unregister> UNREGISTER = EventFactory.create(Unregister.class);
 
 	private ServerboundPlayChannelEvents() {
 	}

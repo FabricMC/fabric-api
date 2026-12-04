@@ -45,19 +45,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * </ul>
  */
 public interface UseEntityCallback {
-	Event<UseEntityCallback> EVENT = EventFactory.createArrayBacked(UseEntityCallback.class,
-			(listeners) -> (player, level, hand, entity, hitResult) -> {
-				for (UseEntityCallback event : listeners) {
-					InteractionResult result = event.interact(player, level, hand, entity, hitResult);
-
-					if (result != InteractionResult.PASS) {
-						return result;
-					}
-				}
-
-				return InteractionResult.PASS;
-			}
-	);
+	Event<UseEntityCallback> EVENT = EventFactory.createArrayBacked(UseEntityCallback.class, EventFactory.invokerUntil(UseEntityCallback.class, InteractionResult.PASS, EventFactory.ExceptionHandling.PROPAGATE));
 
 	InteractionResult interact(Player player, Level level, InteractionHand hand, Entity entity, EntityHitResult hitResult);
 }

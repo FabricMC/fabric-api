@@ -31,11 +31,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * <p>See {@link ClientCommands} for more details and an example.
  */
 public interface ClientCommandRegistrationCallback {
-	Event<ClientCommandRegistrationCallback> EVENT = EventFactory.createArrayBacked(ClientCommandRegistrationCallback.class, (callbacks) -> (dispatcher, buildContext) -> {
-		for (ClientCommandRegistrationCallback callback : callbacks) {
-			callback.register(dispatcher, buildContext);
-		}
-	});
+	Event<ClientCommandRegistrationCallback> EVENT = EventFactory.create(ClientCommandRegistrationCallback.class);
 
 	/**
 	 * Called when registering client commands.

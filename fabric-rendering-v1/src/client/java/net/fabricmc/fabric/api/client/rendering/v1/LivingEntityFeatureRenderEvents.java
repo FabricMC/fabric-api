@@ -30,15 +30,7 @@ public final class LivingEntityFeatureRenderEvents {
 	/**
 	 * An event that can prevent capes from rendering.
 	 */
-	public static final Event<AllowCapeRender> ALLOW_CAPE_RENDER = EventFactory.createArrayBacked(AllowCapeRender.class, listeners -> state -> {
-		for (AllowCapeRender listener : listeners) {
-			if (!listener.allowCapeRender(state)) {
-				return false;
-			}
-		}
-
-		return true;
-	});
+	public static final Event<AllowCapeRender> ALLOW_CAPE_RENDER = EventFactory.create(AllowCapeRender.class, EventFactory.Behavior.STOP_ON_FALSE);
 
 	@FunctionalInterface
 	public interface AllowCapeRender {

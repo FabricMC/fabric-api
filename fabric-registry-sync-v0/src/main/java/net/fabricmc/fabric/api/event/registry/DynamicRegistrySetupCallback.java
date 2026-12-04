@@ -41,12 +41,5 @@ import net.fabricmc.fabric.api.event.EventFactory;
 public interface DynamicRegistrySetupCallback {
 	void onRegistrySetup(DynamicRegistryView registryView);
 
-	Event<DynamicRegistrySetupCallback> EVENT = EventFactory.createArrayBacked(
-			DynamicRegistrySetupCallback.class,
-			callbacks -> registryView -> {
-				for (DynamicRegistrySetupCallback callback : callbacks) {
-					callback.onRegistrySetup(registryView);
-				}
-			}
-	);
+	Event<DynamicRegistrySetupCallback> EVENT = EventFactory.create(DynamicRegistrySetupCallback.class);
 }

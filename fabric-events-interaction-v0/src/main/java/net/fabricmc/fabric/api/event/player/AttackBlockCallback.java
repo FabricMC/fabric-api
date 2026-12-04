@@ -45,19 +45,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
  * </ul>
  */
 public interface AttackBlockCallback {
-	Event<AttackBlockCallback> EVENT = EventFactory.createArrayBacked(AttackBlockCallback.class,
-			(listeners) -> (player, level, hand, pos, direction) -> {
-				for (AttackBlockCallback event : listeners) {
-					InteractionResult result = event.interact(player, level, hand, pos, direction);
-
-					if (result != InteractionResult.PASS) {
-						return result;
-					}
-				}
-
-				return InteractionResult.PASS;
-			}
-	);
+	Event<AttackBlockCallback> EVENT = EventFactory.createArrayBacked(AttackBlockCallback.class, EventFactory.invokerUntil(AttackBlockCallback.class, InteractionResult.PASS, EventFactory.ExceptionHandling.PROPAGATE));
 
 	InteractionResult interact(Player player, Level level, InteractionHand hand, BlockPos pos, Direction direction);
 }

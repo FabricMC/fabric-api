@@ -42,23 +42,7 @@ public interface ItemClickBehaviorCallback {
 	/// Callback that runs in
 	/// [net.minecraft.world.inventory.AbstractContainerMenu#tryItemClickBehaviourOverride(Player,
 	/// ClickAction, Slot, ItemStack, ItemStack)].
-	Event<ItemClickBehaviorCallback> EVENT = EventFactory.createArrayBacked(
-			ItemClickBehaviorCallback.class,
-			callbacks -> (ItemStack hoveredItem, Slot hoveredSlot, ItemStack itemHeldByCursor, SlotAccess slotHeldByCursor, ClickAction clickAction, Player player) -> {
-				for (ItemClickBehaviorCallback callback : callbacks) {
-					EventResult result = callback.onItemClickBehavior(hoveredItem,
-							hoveredSlot,
-							itemHeldByCursor,
-							slotHeldByCursor,
-							clickAction,
-							player);
-					if (result != EventResult.PASS) {
-						return result;
-					}
-				}
-
-				return EventResult.PASS;
-			});
+	Event<ItemClickBehaviorCallback> EVENT = EventFactory.createArrayBacked(ItemClickBehaviorCallback.class, EventFactory.invokerUntil(ItemClickBehaviorCallback.class, EventResult.PASS, EventFactory.ExceptionHandling.PROPAGATE));
 
 	/// Handles menu interactions when clicking items on top of each other in a container menu.
 	///
