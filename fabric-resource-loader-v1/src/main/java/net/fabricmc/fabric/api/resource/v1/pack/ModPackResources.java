@@ -29,5 +29,9 @@ public interface ModPackResources extends PackResources {
 	 */
 	ModMetadata getFabricModMetadata();
 
+	/// Creates a new overlay of this mod-provided resource pack given a path.
+	///
+	/// @param overlay the path to the overlay
+	/// @return the overlay
 	ModPackResources createOverlay(String overlay);
 }
