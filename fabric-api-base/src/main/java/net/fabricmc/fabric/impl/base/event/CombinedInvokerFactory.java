@@ -31,6 +31,7 @@ import java.lang.constant.MethodTypeDesc;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.management.ManagementFactory;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -46,6 +47,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import com.sun.management.HotSpotDiagnosticMXBean;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,15 +98,48 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	 */
 	static final int MAX_UNROLLED = 1024;
 	/**
-	 * The JIT does not compile methods with more bytecode than this ({@code -XX:-DontCompileHugeMethods}).
-	 * An unrolled invoker that would be larger, because of many listeners with many parameters or exception handlers, is not used.
+	 * The limits of the JIT that the size of the methods of an unrolled invoker has to respect, read from the JVM the first time
+	 * they are needed, so a launcher that changed them with {@code -XX} options is respected. Loading the management classes takes
+	 * a while, which is why this is not done when this class is loaded: the first unrolled invoker is generated in the background.
+	 *
+	 * <p>The JIT does not compile methods with more bytecode than {@link #hugeMethod} ({@code -XX:-DontCompileHugeMethods} removes
+	 * the limit). It inlines a hot method only if it has at most {@code FreqInlineSize} bytes of bytecode, 325 by default. The methods
+	 * of an unrolled invoker are kept below {@link #inlineBudget}, which leaves some margin, by splitting the listeners into chunk methods.
 	 */
-	private static final int HUGE_METHOD_LIMIT = 8000;
-	/**
-	 * The JIT inlines a hot method only if it has at most 325 bytes of bytecode ({@code -XX:FreqInlineSize}). The methods of an
-	 * unrolled invoker are kept below this, with some margin, by splitting its listeners into chunk methods if needed.
-	 */
-	private static final int INLINE_BUDGET = 300;
+	private static final class JitLimits {
+		private static final int DEFAULT_HUGE_METHOD = 8000;
+		private static final int DEFAULT_FREQ_INLINE_SIZE = 325;
+		private static final int INLINE_MARGIN = 25;
+		/**
+		 * The most bytecode a method can have to be compiled at all.
+		 */
+		static final int hugeMethod;
+		/**
+		 * The most bytecode a method of an unrolled invoker should have, for the JIT to inline it.
+		 */
+		static final int inlineBudget;
+
+		static {
+			int huge = DEFAULT_HUGE_METHOD;
+			int freq = DEFAULT_FREQ_INLINE_SIZE;
+
+			try {
+				HotSpotDiagnosticMXBean jvm = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
+				freq = Integer.parseInt(jvm.getVMOption("FreqInlineSize").getValue());
+
+				if (!Boolean.parseBoolean(jvm.getVMOption("DontCompileHugeMethods").getValue())) {
+					huge = Integer.MAX_VALUE;
+				}
+			} catch (Throwable t) {
+				// Not HotSpot, or without the management module: assume the defaults.
+				LOGGER.debug("Could not read the JIT limits, assuming the defaults", t);
+			}
+
+			hugeMethod = huge;
+			inlineBudget = Math.max(INLINE_MARGIN, freq - INLINE_MARGIN);
+		}
+	}
+
 	/**
 	 * The name of the chunk methods of an unrolled invoker, followed by the range of listeners they call, like
 	 * {@code listeners-0-15}. Not a valid Java identifier, so it cannot clash with the method of the listener interface.
@@ -589,18 +624,20 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		byte[] bytes = generateUnrolledBytes(n, n);
 		int size = methodSizes(bytes).get(method.getName());
 
-		if (size > INLINE_BUDGET) {
-			int chunk = (int) Math.max(1, (long) INLINE_BUDGET * n / size);
+		int budget = JitLimits.inlineBudget;
+
+		if (size > budget) {
+			int chunk = (int) Math.max(1, (long) budget * n / size);
 			bytes = generateUnrolledBytes(n, chunk);
 
-			while (chunk > 1 && largestChunk(bytes) > INLINE_BUDGET) {
+			while (chunk > 1 && largestChunk(bytes) > budget) {
 				chunk--;
 				bytes = generateUnrolledBytes(n, chunk);
 			}
 		}
 
 		for (int methodSize : methodSizes(bytes).values()) {
-			if (methodSize > HUGE_METHOD_LIMIT) return null;
+			if (methodSize > JitLimits.hugeMethod) return null;
 		}
 
 		return bytes;
