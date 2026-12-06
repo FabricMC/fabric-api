@@ -23,7 +23,7 @@
   "description": "A common API for the transfer of fluids, items and other game resources.",
   "entrypoints": {
     "main": [
-
+      "net.fabricmc.fabric.impl.transfer.TransferApiImpl"
     ]
   },
   "mixins": [
