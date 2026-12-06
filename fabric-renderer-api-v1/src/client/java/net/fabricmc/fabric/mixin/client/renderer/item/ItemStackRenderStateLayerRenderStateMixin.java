@@ -77,9 +77,8 @@ abstract class ItemStackRenderStateLayerRenderStateMixin implements FabricLayerR
 			ItemStackRenderState.FoilType foilType
 	) {
 		if (mutableMesh != null && mutableMesh.size() > 0) {
-			// We don't have to copy the mesh here because vanilla doesn't copy the quad list either.
 			submitNodeCollector.submitItem(poseStack, displayContext, light, overlay, outlineColor, tints, quads,
-					mutableMesh, foilType);
+					mutableMesh.immutableCopy(), foilType);
 		} else {
 			submitNodeCollector.submitItem(poseStack, displayContext, light, overlay, outlineColor, tints, quads,
 					foilType);

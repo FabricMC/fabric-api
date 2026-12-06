@@ -19,7 +19,6 @@
     "block.render.LevelExtractorMixin",
     "block.render.LevelRendererMixin",
     "block.render.MovingBlockFeatureRendererMixin",
-    "block.render.SectionCompilerMixin",
     "item.CuboidItemModelWrapperMixin",
     "item.ItemStackRenderStateLayerRenderStateMixin",
     "item.ItemStackRenderStateMixin",

@@ -315,37 +315,6 @@ public class QuadViewImpl implements QuadView {
 	}
 
 	@Override
-	public final void buffer(int overlayCoords, VertexConsumer vertexConsumer) {
-		if (!hasVertexNormals()) {
-			final Vector3fc faceNormal = faceNormal();
-
-			for (int i = 0; i < 4; i++) {
-				vertexConsumer.addVertex(x(i), y(i), z(i), color(i), u(i), v(i), overlayCoords, lightmap(i), faceNormal.x(), faceNormal.y(), faceNormal.z());
-			}
-		} else if (hasAllVertexNormals()) {
-			final Vector3f normalVec = this.normalVec;
-
-			for (int i = 0; i < 4; i++) {
-				copyNormal(i, normalVec);
-				vertexConsumer.addVertex(x(i), y(i), z(i), color(i), u(i), v(i), overlayCoords, lightmap(i), normalVec.x(), normalVec.y(), normalVec.z());
-			}
-		} else {
-			final Vector3f normalVec = this.normalVec;
-			final Vector3fc faceNormal = faceNormal();
-
-			for (int i = 0; i < 4; i++) {
-				if (hasNormal(i)) {
-					copyNormal(i, normalVec);
-				} else {
-					normalVec.set(faceNormal);
-				}
-
-				vertexConsumer.addVertex(x(i), y(i), z(i), color(i), u(i), v(i), overlayCoords, lightmap(i), normalVec.x(), normalVec.y(), normalVec.z());
-			}
-		}
-	}
-
-	@Override
 	public final void buffer(int overlayCoords, PoseStack.Pose pose, VertexConsumer vertexConsumer) {
 		final Vector4f posVec = this.posVec;
 		final Vector3f normalVec = this.normalVec;

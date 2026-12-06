@@ -16,6 +16,7 @@
 
 package net.fabricmc.fabric.api.client.renderer.v1.mesh;
 
+import com.mojang.blaze3d.vertex.QuadInstance;
 import org.joml.Vector2f;
 import org.joml.Vector2fc;
 import org.joml.Vector3f;
@@ -189,6 +190,12 @@ public interface QuadEmitter extends MutableQuadView {
 
 	@Override
 	QuadEmitter fromBakedQuad(BakedQuad quad);
+
+	@Override
+	default MutableQuadView applyQuadInstance(QuadInstance instance) {
+		MutableQuadView.super.applyQuadInstance(instance);
+		return this;
+	}
 
 	@Override
 	QuadEmitter clear();

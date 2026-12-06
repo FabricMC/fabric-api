@@ -278,21 +278,6 @@ public interface QuadView {
 	}
 
 	/**
-	 * Buffers this quad's vertex data into the given {@link VertexConsumer} without any additional
-	 * transformations. The given overlay value will be applied to all output vertices as
-	 * {@link QuadView}s don't store overlay values.
-	 *
-	 * <p>Unlike
-	 * {@link VertexConsumer#putBlockBakedQuad(float, float, float, BakedQuad, QuadInstance)},
-	 * output vertex normals are based on the {@linkplain #faceNormal() exact face normal} or set
-	 * vertex normals instead of the {@linkplain #lightFace() quantized face normal}.
-	 *
-	 * @param overlayCoords the overlay value to use for all output vertices
-	 * @param vertexConsumer the vertex consumer to output to
-	 */
-	void buffer(int overlayCoords, VertexConsumer vertexConsumer);
-
-	/**
 	 * Buffers this quad's vertex data into the given {@link VertexConsumer} with an additional
 	 * transformation. The given overlay value will be applied to all output vertices as
 	 * {@link QuadView}s don't store overlay values.

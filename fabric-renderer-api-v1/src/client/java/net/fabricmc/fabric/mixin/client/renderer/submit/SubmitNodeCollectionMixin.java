@@ -51,10 +51,9 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.state.BlockState;
 
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MeshView;
 import net.fabricmc.fabric.api.client.renderer.v1.render.submit.ExtendedBlockModelSubmit;
 import net.fabricmc.fabric.api.client.renderer.v1.render.submit.ExtendedItemSubmit;
-import net.fabricmc.fabric.impl.client.renderer.MeshViewRenderTypeGroups;
+import net.fabricmc.fabric.impl.client.renderer.MeshRenderTypeGroups;
 
 @Mixin(SubmitNodeCollection.class)
 abstract class SubmitNodeCollectionMixin implements OrderedSubmitNodeCollector {
@@ -108,9 +107,9 @@ abstract class SubmitNodeCollectionMixin implements OrderedSubmitNodeCollector {
 	}
 
 	@Override
-	public void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int lightCoords, int overlayCoords, int outlineColor, int[] tintLayers, ItemQuads quads, MeshView mesh, ItemStackRenderState.FoilType foilType) {
+	public void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int lightCoords, int overlayCoords, int outlineColor, int[] tintLayers, ItemQuads quads, Mesh mesh, ItemStackRenderState.FoilType foilType) {
 		PoseStack.Pose pose = poseStack.last().copy();
-		MeshViewRenderTypeGroups splitMesh = MeshViewRenderTypeGroups.split(mesh);
+		MeshRenderTypeGroups splitMesh = MeshRenderTypeGroups.split(mesh);
 
 		if (!quads.translucent().isEmpty() || splitMesh.translucent().size() > 0) {
 			translucentBlocksAndItems.submit(new ExtendedItemSubmit(

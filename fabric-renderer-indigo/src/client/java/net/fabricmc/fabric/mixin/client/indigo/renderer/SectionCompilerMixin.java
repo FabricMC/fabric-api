@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package net.fabricmc.fabric.mixin.client.renderer.block.render;
+package net.fabricmc.fabric.mixin.client.indigo.renderer;
 
 import java.util.Map;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -40,14 +40,11 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;
 
-import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.client.renderer.v1.render.AltModelBlockRenderer;
+import net.fabricmc.fabric.impl.client.indigo.renderer.render.TerrainAltModelBlockRendererImpl;
 
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
@@ -59,23 +56,19 @@ abstract class SectionCompilerMixin {
 	private BlockColors blockColors;
 
 	@Shadow
-	protected abstract BufferBuilder getOrBeginLayer(
-			Map<ChunkSectionLayer, BufferBuilder> startedLayers,
+	protected abstract SectionBufferBuilder getOrBeginLayer(
+			Map<ChunkSectionLayer, SectionBufferBuilder> startedLayers,
 			SectionBufferBuilderPack buffers,
 			ChunkSectionLayer layer
 	);
 
 	@Inject(method = "compile", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;betweenClosed(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Ljava/lang/Iterable;"))
-	private void beforeLoopCompile(SectionPos sectionPos, RenderSectionRegion region, VertexSorting vertexSorting, SectionBufferBuilderPack builders, CallbackInfoReturnable<SectionCompiler.Results> cir, @Local(name = "startedLayers") Map<ChunkSectionLayer, BufferBuilder> startedLayers, @Share("altBlockRenderer") LocalRef<AltModelBlockRenderer> altBlockRenderer, @Share("altQuadOutput") LocalRef<QuadEmitter> altQuadOutput) {
-		altBlockRenderer.set(Renderer.get().altModelBlockRenderer(ambientOcclusion, true, blockColors));
-		altQuadOutput.set(Renderer.get().quadEmitter(quad -> {
-			BufferBuilder builder = getOrBeginLayer(startedLayers, builders, quad.chunkLayer());
-			quad.buffer(OverlayTexture.NO_OVERLAY, builder);
-		}));
+	private void beforeLoopCompile(SectionPos sectionPos, RenderSectionRegion region, VertexSorting vertexSorting, SectionBufferBuilderPack builders, CallbackInfoReturnable<SectionCompiler.Results> cir, @Local(name = "startedLayers") Map<ChunkSectionLayer, SectionBufferBuilder> startedLayers, @Share("altBlockRenderer") LocalRef<TerrainAltModelBlockRendererImpl> altBlockRenderer) {
+		altBlockRenderer.set(new TerrainAltModelBlockRendererImpl(ambientOcclusion, true, blockColors, layer -> getOrBeginLayer(startedLayers, builders, layer)));
 	}
 
 	@Redirect(method = "compile", at = @At(value = "INVOKE", target = "net/minecraft/client/renderer/block/ModelBlockRenderer.tesselateBlock(Lnet/minecraft/client/renderer/block/BlockQuadOutput;FFFLnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;J)V"))
-	private void tesselateBlockProxy(ModelBlockRenderer blockRenderer, BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos, BlockState blockState, BlockStateModel model, long seed, @Share("altBlockRenderer") LocalRef<AltModelBlockRenderer> altBlockRenderer, @Share("altQuadOutput") LocalRef<QuadEmitter> altQuadOutput) {
-		altBlockRenderer.get().tesselateBlock(altQuadOutput.get(), x, y, z, level, pos, blockState, model, seed);
+	private void tesselateBlockProxy(ModelBlockRenderer blockRenderer, BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos, BlockState blockState, BlockStateModel model, long seed, @Share("altBlockRenderer") LocalRef<TerrainAltModelBlockRendererImpl> altBlockRenderer) {
+		altBlockRenderer.get().tesselateBlock(x, y, z, level, pos, blockState, model, seed);
 	}
 }
