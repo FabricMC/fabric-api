@@ -28,6 +28,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
@@ -129,8 +131,10 @@ public final class FluidStorage {
 	}
 
 	static {
-		// Initialize vanilla cauldron wrappers
-		CauldronFluidContent.getForFluid(Fluids.WATER);
+		// Initialize vanilla cauldron wrappers, registered here to prevent class loading deadlock
+		CauldronFluidContent.registerCauldron(Blocks.CAULDRON, Fluids.EMPTY, FluidConstants.BUCKET, null);
+		CauldronFluidContent.registerCauldron(Blocks.WATER_CAULDRON, Fluids.WATER, FluidConstants.BOTTLE, LayeredCauldronBlock.LEVEL);
+		CauldronFluidContent.registerCauldron(Blocks.LAVA_CAULDRON, Fluids.LAVA, FluidConstants.BUCKET, null);
 
 		// Support for SidedStorageBlockEntity.
 		FluidStorage.SIDED.registerFallback((level, pos, state, blockEntity, direction) -> {
