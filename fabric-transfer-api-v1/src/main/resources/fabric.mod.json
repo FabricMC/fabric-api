@@ -21,6 +21,11 @@
     "fabric-rendering-fluids-v1": "*"
   },
   "description": "A common API for the transfer of fluids, items and other game resources.",
+  "entrypoints": {
+    "main": [
+
+    ]
+  },
   "mixins": [
     "fabric-transfer-api-v1.mixins.json"
   ],

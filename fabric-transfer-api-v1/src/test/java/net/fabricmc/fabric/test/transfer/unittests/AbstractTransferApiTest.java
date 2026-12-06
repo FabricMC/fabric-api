@@ -23,6 +23,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.server.Bootstrap;
 
+import net.fabricmc.fabric.impl.transfer.TransferApiImpl;
+
 public abstract class AbstractTransferApiTest {
 	private static HolderLookup.Provider registries;
 
@@ -30,5 +32,6 @@ public abstract class AbstractTransferApiTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createWorldLookup()).forEach(DataComponentInitializers.PendingComponents::apply);
+		TransferApiImpl.init();
 	}
 }
