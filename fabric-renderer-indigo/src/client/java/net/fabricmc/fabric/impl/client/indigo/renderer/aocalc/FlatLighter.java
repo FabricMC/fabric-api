@@ -25,17 +25,17 @@ import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockModelLighter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.ARGB;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.state.BlockState;
 
 import net.fabricmc.fabric.impl.client.indigo.Indigo;
-import net.fabricmc.fabric.impl.client.indigo.renderer.mesh.MutableQuadViewImpl;
 import net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl;
 
 public class FlatLighter {
 	private final BlockPos.MutableBlockPos scratchPos = new BlockPos.MutableBlockPos();
 	private final BlockModelLighter.Cache lightCache;
+
+	public final float[] brightness = new float[4];
 
 	public FlatLighter(BlockModelLighter.Cache lightCache) {
 		this.lightCache = lightCache;
@@ -45,23 +45,21 @@ public class FlatLighter {
 	 * Starting in 1.16 flat shading uses dimension-specific diffuse factors that can be < 1.0
 	 * even for un-shaded quads. These are also applied with AO shading but that is done in AO calculator.
 	 */
-	public void applyDirectionalBrightness(CardinalLighting cardinalLighting, MutableQuadViewImpl quad, boolean vanillaShade) {
+	public void computeDirectionalBrightness(CardinalLighting cardinalLighting, QuadViewImpl quad, boolean vanillaShade) {
 		final Direction shadeDirectionOverride = quad.shadeDirectionOverride();
 
 		if (shadeDirectionOverride != null) {
 			final float directionalBrightness = cardinalLighting.byFace(shadeDirectionOverride);
-
-			if (directionalBrightness != 1.0f) {
-				for (int i = 0; i < 4; i++) {
-					quad.color(i, ARGB.scaleRGB(quad.color(i), directionalBrightness));
-				}
-			}
+			brightness[0] = directionalBrightness;
+			brightness[1] = directionalBrightness;
+			brightness[2] = directionalBrightness;
+			brightness[3] = directionalBrightness;
 		} else if ((Indigo.AMBIENT_OCCLUSION_MODE == AoConfig.HYBRID && !vanillaShade) || Indigo.AMBIENT_OCCLUSION_MODE == AoConfig.ENHANCED) {
 			// ^ Check the AO mode to match how shade is applied during smooth lighting
 			if (quad.hasAllVertexNormals()) {
 				for (int i = 0; i < 4; i++) {
-					final float directionalBrightness = normalShade(cardinalLighting, quad.normalX(i), quad.normalY(i), quad.normalZ(i));
-					quad.color(i, ARGB.scaleRGB(quad.color(i), directionalBrightness));
+					final float directionalBrightness = normalBrightness(cardinalLighting, quad.normalX(i), quad.normalY(i), quad.normalZ(i));
+					brightness[i] = directionalBrightness;
 				}
 			} else {
 				final float directionalBrightness;
@@ -70,37 +68,34 @@ public class FlatLighter {
 					directionalBrightness = cardinalLighting.byFace(quad.lightFace());
 				} else {
 					Vector3fc faceNormal = quad.faceNormal();
-					directionalBrightness = normalShade(cardinalLighting, faceNormal.x(), faceNormal.y(), faceNormal.z());
+					directionalBrightness = normalBrightness(cardinalLighting, faceNormal.x(), faceNormal.y(), faceNormal.z());
 				}
 
 				if (quad.hasVertexNormals()) {
 					for (int i = 0; i < 4; i++) {
-						float shade;
+						float brightness;
 
 						if (quad.hasNormal(i)) {
-							shade = normalShade(cardinalLighting, quad.normalX(i), quad.normalY(i), quad.normalZ(i));
+							brightness = normalBrightness(cardinalLighting, quad.normalX(i), quad.normalY(i), quad.normalZ(i));
 						} else {
-							shade = directionalBrightness;
+							brightness = directionalBrightness;
 						}
 
-						quad.color(i, ARGB.scaleRGB(quad.color(i), shade));
+						this.brightness[i] = brightness;
 					}
 				} else {
-					if (directionalBrightness != 1.0f) {
-						for (int i = 0; i < 4; i++) {
-							quad.color(i, ARGB.scaleRGB(quad.color(i), directionalBrightness));
-						}
-					}
+					brightness[0] = directionalBrightness;
+					brightness[1] = directionalBrightness;
+					brightness[2] = directionalBrightness;
+					brightness[3] = directionalBrightness;
 				}
 			}
 		} else {
 			final float directionalBrightness = cardinalLighting.byFace(quad.lightFace());
-
-			if (directionalBrightness != 1.0f) {
-				for (int i = 0; i < 4; i++) {
-					quad.color(i, ARGB.scaleRGB(quad.color(i), directionalBrightness));
-				}
-			}
+			brightness[0] = directionalBrightness;
+			brightness[1] = directionalBrightness;
+			brightness[2] = directionalBrightness;
+			brightness[3] = directionalBrightness;
 		}
 	}
 
@@ -109,7 +104,7 @@ public class FlatLighter {
 	 * Not how light actually works but the vanilla diffuse shading model is a hack to start with
 	 * and this gives reasonable results for non-cubic surfaces in a vanilla-style renderer.
 	 */
-	private static float normalShade(CardinalLighting cardinalLighting, float normalX, float normalY, float normalZ) {
+	private static float normalBrightness(CardinalLighting cardinalLighting, float normalX, float normalY, float normalZ) {
 		float sum = 0;
 		float div = 0;
 

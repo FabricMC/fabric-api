@@ -20,22 +20,22 @@ import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Range;
 
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MeshView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadView;
 
-public record MeshViewRenderTypeGroups(MeshView solid, MeshView translucent) {
-	public static MeshViewRenderTypeGroups split(MeshView mesh) {
+public record MeshRenderTypeGroups(Mesh solid, Mesh translucent) {
+	public static MeshRenderTypeGroups split(Mesh mesh) {
 		int[] counts = new int[2];
 		mesh.forEach(quad -> counts[quad.itemRenderType().hasBlending() ? 1 : 0]++);
-		return new MeshViewRenderTypeGroups(
-				new FilteredMeshView(mesh, false, counts[0]),
-				new FilteredMeshView(mesh, true, counts[1])
+		return new MeshRenderTypeGroups(
+				new FilteredMesh(mesh, false, counts[0]),
+				new FilteredMesh(mesh, true, counts[1])
 		);
 	}
 
-	// FIXME: This class violates the contract of MeshView. It should not exist.
-	private record FilteredMeshView(MeshView mesh, boolean translucent, int size) implements MeshView {
+	// FIXME: This class violates the contract of Mesh. It should not exist.
+	private record FilteredMesh(Mesh mesh, boolean translucent, int size) implements Mesh {
 		@Override
 		@Range(from = 0, to = Integer.MAX_VALUE)
 		public int size() {

@@ -36,7 +36,7 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -143,7 +143,7 @@ public class AoCalculator {
 	private final Vector3f vanillaPos1 = new Vector3f();
 	private final Vector3f vanillaPos2 = new Vector3f();
 	private final Vector3f vanillaPos3 = new Vector3f();
-	private final BakedQuad.MaterialInfo vanillaMaterialInfo = new BakedQuad.MaterialInfo(null, ChunkSectionLayer.SOLID, Sheets.cutoutBlockItemSheet(), Sheets.cutoutBlockItemGlintSheet(), Sheets.cutoutBlockItemGlintSpecialSheet(), -1, null, 0);
+	private static final BakedQuad.MaterialInfo VANILLA_MATERIAL_INFO = new BakedQuad.MaterialInfo(null, ChunkSectionLayer.SOLID, Sheets.cutoutBlockItemSheet(), Sheets.cutoutBlockItemGlintSheet(), Sheets.cutoutBlockItemGlintSpecialSheet(), -1, null, 0);
 
 	private void calcVanilla(QuadViewImpl quad, float[] aoDest, int[] lightDest) {
 		// calculateShape only uses the vertex positions and light face of the quad, so making a new BakedQuad every
@@ -157,14 +157,13 @@ public class AoCalculator {
 				quad.copyPos(3, vanillaPos3),
 				0, 0, 0, 0,
 				quad.lightFace(),
-				vanillaMaterialInfo
+				VANILLA_MATERIAL_INFO
 		);
 
 		vanillaCalc.prepareQuadAmbientOcclusion(level, state, pos, bakedQuad, vanillaQuadInstance);
 
 		for (int i = 0; i < 4; i++) {
-			// the color is expected to be fully gray, so we can pick either one and be fine.
-			aoDest[i] = ARGB.redFloat(vanillaQuadInstance.getColor(i));
+			aoDest[i] = (float) (vanillaQuadInstance.getBrightness(i) & 0xFF) / 255.0f;
 			lightDest[i] = vanillaQuadInstance.getLightCoords(i);
 		}
 	}
@@ -582,17 +581,8 @@ public class AoCalculator {
 
 			return meanInnerLight(lightA, lightB, lightC, lightD);
 		} else {
-			return vanillaMeanLight(lightA, lightB, lightC, lightD);
+			return LightCoordsUtil.smoothBlend(lightA, lightB, lightC, lightD);
 		}
-	}
-
-	/** vanilla logic - excludes missing light values from mean and has anisotropy defect mentioned above. */
-	private static int vanillaMeanLight(int a, int b, int c, int d) {
-		if (a == 0) a = d;
-		if (b == 0) b = d;
-		if (c == 0) c = d;
-		// bitwise divide by 4, clamp to expected (positive) range
-		return a + b + c + d >> 2 & 0xFF00FF;
 	}
 
 	private static int meanInnerLight(int a, int b, int c, int d) {

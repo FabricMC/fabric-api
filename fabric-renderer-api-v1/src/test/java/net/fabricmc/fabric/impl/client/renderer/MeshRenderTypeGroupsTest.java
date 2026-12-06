@@ -30,16 +30,16 @@ import org.junit.jupiter.api.Test;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MeshView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadView;
 
-class MeshViewRenderTypeGroupsTest {
+class MeshRenderTypeGroupsTest {
 	@Test
 	void splitFiltersIterationAndOutput() {
 		QuadView solid = quad(false);
 		QuadView translucent = quad(true);
-		MeshViewRenderTypeGroups groups = MeshViewRenderTypeGroups.split(mesh(solid, translucent, solid));
+		MeshRenderTypeGroups groups = MeshRenderTypeGroups.split(mesh(solid, translucent, solid));
 
 		assertEquals(2, groups.solid().size());
 		assertEquals(1, groups.translucent().size());
@@ -64,8 +64,8 @@ class MeshViewRenderTypeGroupsTest {
 		return quad;
 	}
 
-	private static MeshView mesh(QuadView... quads) {
-		return new MeshView() {
+	private static Mesh mesh(QuadView... quads) {
+		return new Mesh() {
 			@Override
 			public int size() {
 				return quads.length;
@@ -85,7 +85,7 @@ class MeshViewRenderTypeGroupsTest {
 		};
 	}
 
-	private static List<QuadView> collect(MeshView mesh) {
+	private static List<QuadView> collect(Mesh mesh) {
 		List<QuadView> quads = new ArrayList<>();
 		mesh.forEach(quads::add);
 		return quads;

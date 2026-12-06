@@ -31,7 +31,6 @@ import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.world.item.ItemDisplayContext;
 
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MeshView;
 
 /**
  * Note: This interface is automatically implemented on {@link OrderedSubmitNodeCollector} via Mixin and interface injection.
@@ -75,7 +74,7 @@ public interface FabricOrderedSubmitNodeCollector {
 
 	/**
 	 * Alternative to {@link OrderedSubmitNodeCollector#submitItem(PoseStack, ItemDisplayContext, int, int, int, int[], ItemQuads, ItemStackRenderState.FoilType)}
-	 * that also accepts a {@link MeshView}.
+	 * that also accepts a {@link Mesh}.
 	 *
 	 * @param poseStack the pose stack
 	 * @param displayContext the item display context
@@ -83,11 +82,11 @@ public interface FabricOrderedSubmitNodeCollector {
 	 * @param overlayCoords the overlay coordinates
 	 * @param outlineColor the block outline color
 	 * @param tintLayers the array of tint layers
-	 * @param quads the list of vanilla quads
+	 * @param quads the lists of vanilla quads
 	 * @param mesh the mesh
 	 * @param foilType the foil type
 	 */
-	default void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int lightCoords, int overlayCoords, int outlineColor, int[] tintLayers, ItemQuads quads, MeshView mesh, ItemStackRenderState.FoilType foilType) {
+	default void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int lightCoords, int overlayCoords, int outlineColor, int[] tintLayers, ItemQuads quads, Mesh mesh, ItemStackRenderState.FoilType foilType) {
 		((OrderedSubmitNodeCollector) this).submitItem(poseStack, displayContext, lightCoords, overlayCoords, outlineColor, tintLayers, quads, foilType);
 	}
 }

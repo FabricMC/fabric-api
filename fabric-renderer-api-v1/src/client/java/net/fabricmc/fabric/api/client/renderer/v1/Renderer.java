@@ -47,11 +47,11 @@ import net.fabricmc.fabric.impl.client.renderer.RendererManager;
  * for model lighting, buffering and rendering. Such plug-ins implement the
  * enhanced model rendering interfaces specified by the Fabric API.
  *
- * <p>Renderers must ensure that terrain buffering supports {@link BlockStateModel#emitQuads}, if they introduce an
- * alternate path for it. In vanilla, this happens in {@link SectionCompiler}, which is automatically patched to use
+ * <p>Renderers must ensure that terrain buffering supports {@link BlockStateModel#emitQuads}. In vanilla, this
+ * happens in {@link SectionCompiler}, which is NOT automatically patched and will NOT automatically call
  * {@link #altModelBlockRenderer(boolean, boolean, BlockColors)}.
  *
- * <p>All places in vanilla code that invoke {@link BlockStateModel#collectParts(RandomSource, List)} or
+ * <p>All places (except the above) in vanilla code that invoke {@link BlockStateModel#collectParts(RandomSource, List)} or
  * {@link ModelBlockRenderer#tesselateBlock(BlockQuadOutput, float, float, float, BlockAndTintGetter, BlockPos, BlockState, BlockStateModel, long)}
  * are, where appropriate, patched automatically to invoke {@link BlockStateModel#emitQuads} or
  * {@link AltModelBlockRenderer#tesselateBlock(QuadEmitter, float, float, float, BlockAndTintGetter, BlockPos, BlockState, BlockStateModel, long)},

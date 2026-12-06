@@ -5,7 +5,10 @@
   "plugin": "net.fabricmc.fabric.impl.client.indigo.IndigoMixinConfigPlugin",
   "client": [
     "BlockModelLighterAccessor",
-    "ItemFeatureRendererAccessor"
+    "ItemFeatureRendererAccessor",
+    "RenderPipelinesMixin",
+    "SectionBufferBuilderMixin",
+    "SectionCompilerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

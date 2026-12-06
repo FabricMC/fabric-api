@@ -17,6 +17,7 @@
 package net.fabricmc.fabric.api.client.renderer.v1.mesh;
 
 import com.mojang.blaze3d.platform.Transparency;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import org.joml.Vector2f;
 import org.joml.Vector2fc;
 import org.joml.Vector3f;
@@ -557,6 +558,25 @@ public interface MutableQuadView extends QuadView {
 	 * <p>Calling this method does not emit this quad.
 	 */
 	MutableQuadView fromBakedQuad(BakedQuad quad);
+
+	/**
+	 * Applies the brightness, light coords, and color from the given {@link QuadInstance} onto
+	 * this quad's existing color and light coords. The {@link QuadInstance}'s overlay coords are
+	 * ignored as {@link QuadView}s don't store overlay values.
+	 *
+	 * <p>Calling this method does not emit this quad.
+	 */
+	default MutableQuadView applyQuadInstance(QuadInstance instance) {
+		final int instanceColor = instance.getColor();
+
+		for (int i = 0; i < 4; ++i) {
+			int instanceVertexColor = ARGB.scaleRGB(instanceColor, instance.getBrightness(i));
+			color(i, ARGB.multiply(color(i), instanceVertexColor));
+			lightmap(i, ExtraLightCoordsUtil.smoothMax(lightmap(i), instance.getLightCoords(i)));
+		}
+
+		return this;
+	}
 
 	/**
 	 * Resets all vertex data and properties of this quad to their default values.
