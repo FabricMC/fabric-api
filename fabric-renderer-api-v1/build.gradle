@@ -5,6 +5,7 @@ plugins {
 fabricApiModule {
 	moduleDependencies(
 		':fabric-api-base',
+		':fabric-registry-sync-v0',
 		':fabric-rendering-v1',
 		':fabric-transitive-access-wideners-v1'
 	)
