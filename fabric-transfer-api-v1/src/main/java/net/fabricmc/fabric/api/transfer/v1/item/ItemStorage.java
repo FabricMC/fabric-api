@@ -16,8 +16,6 @@
 
 package net.fabricmc.fabric.api.transfer.v1.item;
 
-import java.util.List;
-
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.Direction;
@@ -26,24 +24,14 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.WorldlyContainerHolder;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
 import net.fabricmc.fabric.api.lookup.v1.item.ItemApiLookup;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedSlottedStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SidedStorageBlockEntity;
-import net.fabricmc.fabric.impl.transfer.item.BundleContentsStorage;
-import net.fabricmc.fabric.impl.transfer.item.ComposterWrapper;
-import net.fabricmc.fabric.impl.transfer.item.ItemContainerContentsStorage;
-import net.fabricmc.fabric.mixin.transfer.CompoundContainerAccessor;
 
 /**
  * Access to {@link Storage Storage&lt;ItemVariant&gt;} instances.
@@ -96,72 +84,5 @@ public final class ItemStorage {
 			ItemApiLookup.get(Identifier.fromNamespaceAndPath("fabric", "item_storage"), Storage.asClass(), ContainerItemContext.class);
 
 	private ItemStorage() {
-	}
-
-	static {
-		// Composter support.
-		ItemStorage.SIDED.registerForBlocks((level, pos, state, blockEntity, direction) -> ComposterWrapper.get(level, pos, direction), Blocks.COMPOSTER);
-
-		// Support for SidedStorageBlockEntity.
-		ItemStorage.SIDED.registerFallback((level, pos, state, blockEntity, direction) -> {
-			if (blockEntity instanceof SidedStorageBlockEntity sidedStorageBlockEntity) {
-				return sidedStorageBlockEntity.getItemStorage(direction);
-			}
-
-			return null;
-		});
-
-		// Register container fallback.
-		ItemStorage.SIDED.registerFallback((level, pos, state, blockEntity, direction) -> {
-			Container containerToWrap = null;
-
-			if (state.getBlock() instanceof WorldlyContainerHolder provider) {
-				WorldlyContainer first = provider.getContainer(state, level, pos);
-				WorldlyContainer second = provider.getContainer(state, level, pos);
-
-				// Hopefully we can trust the sided container not to change.
-				if (first == second && first != null) {
-					return ContainerStorage.of(first, direction);
-				}
-			}
-
-			if (blockEntity instanceof Container container) {
-				if (blockEntity instanceof ChestBlockEntity && state.getBlock() instanceof ChestBlock chestBlock) {
-					containerToWrap = ChestBlock.getContainer(chestBlock, state, level, pos, true);
-
-					// For double chests, we need to retrieve a wrapper for each part separately.
-					if (containerToWrap instanceof CompoundContainerAccessor accessor) {
-						SlottedStorage<ItemVariant> first = ContainerStorage.of(accessor.fabric_getContainer1(), direction);
-						SlottedStorage<ItemVariant> second = ContainerStorage.of(accessor.fabric_getContainer2(), direction);
-
-						return new CombinedSlottedStorage<>(List.of(first, second));
-					}
-				} else {
-					containerToWrap = container;
-				}
-			}
-
-			return containerToWrap != null ? ContainerStorage.of(containerToWrap, direction) : null;
-		});
-
-		ItemStorage.ITEM.registerForItems(
-				(itemStack, context) -> new ItemContainerContentsStorage(context, 27),
-				Items.SHULKER_BOX
-		);
-
-		Items.DYED_SHULKER_BOX.forEach(item -> ItemStorage.ITEM.registerForItems(
-				(itemStack, context) -> new ItemContainerContentsStorage(context, 27),
-				item
-		));
-
-		ItemStorage.ITEM.registerForItems(
-				(itemStack, context) -> new BundleContentsStorage(context),
-				Items.BUNDLE
-		);
-
-		Items.DYED_BUNDLE.forEach(item -> ItemStorage.ITEM.registerForItems(
-				(itemStack, context) -> new BundleContentsStorage(context),
-				item
-		));
 	}
 }

@@ -16,19 +16,14 @@
 
 package net.fabricmc.fabric.api.transfer.v1.fluid;
 
-import java.util.Optional;
-
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 
 import net.fabricmc.fabric.api.lookup.v1.custom.ApiProviderMap;
 import net.fabricmc.fabric.impl.transfer.TransferApiImpl;
@@ -166,50 +161,6 @@ public final class FluidVariantAttributes {
 	 */
 	public static boolean isLighterThanAir(FluidVariant variant) {
 		return getHandlerOrDefault(variant.getFluid()).isLighterThanAir(variant);
-	}
-
-	static {
-		register(Fluids.WATER, new FluidVariantAttributeHandler() {
-			@Override
-			public int getAssociatedColor(FluidVariant fluidVariant) {
-				return TextColor.BLUE.getValue();
-			}
-
-			@Override
-			public Optional<SoundEvent> getEmptySound(FluidVariant variant) {
-				return Optional.of(SoundEvents.BUCKET_EMPTY);
-			}
-		});
-		register(Fluids.LAVA, new FluidVariantAttributeHandler() {
-			@Override
-			public int getAssociatedColor(FluidVariant fluidVariant) {
-				return TextColor.RED.getValue();
-			}
-
-			@Override
-			public Optional<SoundEvent> getFillSound(FluidVariant variant) {
-				return Optional.of(SoundEvents.BUCKET_FILL_LAVA);
-			}
-
-			@Override
-			public Optional<SoundEvent> getEmptySound(FluidVariant variant) {
-				return Optional.of(SoundEvents.BUCKET_EMPTY_LAVA);
-			}
-
-			@Override
-			public int getTemperature(FluidVariant variant) {
-				return FluidConstants.LAVA_TEMPERATURE;
-			}
-
-			@Override
-			public int getViscosity(FluidVariant variant, @Nullable Level level) {
-				if (level != null && level.environmentAttributes().getDimensionValue(EnvironmentAttributes.FAST_LAVA)) {
-					return FluidConstants.LAVA_VISCOSITY_NETHER;
-				} else {
-					return FluidConstants.LAVA_VISCOSITY;
-				}
-			}
-		});
 	}
 
 	/**
