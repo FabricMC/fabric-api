@@ -62,7 +62,9 @@ public final class EventFactoryImpl {
 	}
 
 	public static <T> Function<T[], T> invokerUntil(Class<T> type, @Nullable Object passValue, EventFactory.ExceptionHandling exceptions) {
-		return CombinedInvokerFactory.create(type, Mode.SHORT_CIRCUIT, passValue, -1, exceptions);
+		CombinedInvokerFactory<T> factory = CombinedInvokerFactory.create(type, Mode.SHORT_CIRCUIT, passValue, -1, exceptions);
+		factory.warnIfBooleanUntil();
+		return factory;
 	}
 
 	public static <T> Event<T> createArrayBacked(Class<? super T> type, Function<T[], T> invokerFactory) {

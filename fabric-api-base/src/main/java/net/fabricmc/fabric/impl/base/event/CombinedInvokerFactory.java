@@ -324,15 +324,14 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				if (ret != boolean.class) throw new IllegalArgumentException(where + " returns " + ret.getName() + ", but ANY_TRUE needs boolean");
 			}
 			case CHAIN -> {
-				int p = threadedParam;
 
-				if (ret == void.class || p < 0 || p >= params.length || params[p] != ret) {
-					throw new IllegalArgumentException(where + " needs a parameter " + p + " of its return type " + ret.getName() + " to chain the listeners");
+				if (ret == void.class || threadedParam < 0 || threadedParam >= params.length || params[threadedParam] != ret) {
+					throw new IllegalArgumentException(where + " needs a parameter " + threadedParam + " of its return type " + ret.getName() + " to chain the listeners");
 				}
 			}
 			case SHORT_CIRCUIT -> {
 				if (ret == boolean.class) {
-					if (!(pass instanceof Boolean)) throw new IllegalArgumentException(where + " returns boolean, use STOP_ON_FALSE or STOP_ON_TRUE");
+					if (!(pass instanceof Boolean)) throw new IllegalArgumentException(useStopOnBehavior(type, method));
 				} else if (ret.isPrimitive()) {
 					boolean fits = ret == int.class && pass instanceof Integer || ret == long.class && pass instanceof Long
 							|| ret == float.class && pass instanceof Float || ret == double.class && pass instanceof Double;
@@ -350,10 +349,22 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
+	 * Warns that {@code invokerUntil} was used for a listener method returning {@code boolean}, which has its own behaviors.
+	 * It works, as the same invoker as {@code STOP_ON_FALSE} or {@code STOP_ON_TRUE}, but those say what they do.
+	 */
+	void warnIfBooleanUntil() {
+		if (method.getReturnType() == boolean.class) LOGGER.warn(useStopOnBehavior(type, method));
+	}
+
+	private static String useStopOnBehavior(Class<?> type, Method method) {
+		return type.getName() + "." + method.getName() + " returns boolean: instead of invokerUntil,"
+				+ " use Behavior.STOP_ON_FALSE or Behavior.STOP_ON_TRUE with EventFactory.create or EventFactory.invoker";
+	}
+
+	/**
 	 * The invoker for the current listeners, available immediately: the single listener itself, or the loop invoker.
 	 */
 	@Override
-	@SuppressWarnings("unchecked")
 	public T apply(T[] listeners) {
 		if (listeners.length == 1 && passesSingleListener()) return listeners[0];
 
