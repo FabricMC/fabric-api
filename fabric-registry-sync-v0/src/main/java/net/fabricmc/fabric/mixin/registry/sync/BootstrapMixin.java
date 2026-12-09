@@ -21,37 +21,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 
 import net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager;
-import net.fabricmc.fabric.impl.registry.sync.trackers.StateIdTracker;
-import net.fabricmc.fabric.impl.registry.sync.trackers.vanilla.BlockItemTracker;
 
 @Mixin(Bootstrap.class)
 class BootstrapMixin {
 	@Inject(method = "bootStrap", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/Bootstrap;wrapStreams()V"))
 	private static void afterInitialize(CallbackInfo info) {
-		// These seemingly pointless accesses are done to make sure each
-		// static initializer is called, to register vanilla-provided blocks
-		// and items from the respective classes - otherwise, they would
-		// duplicate our calls from below.
-		Object oBlock = Blocks.AIR;
-		Object oFluid = Fluids.EMPTY;
-		Object oItem = Items.AIR;
-
-		// state ID tracking
-		StateIdTracker.register(BuiltInRegistries.BLOCK, Block.BLOCK_STATE_REGISTRY, (block) -> block.getStateDefinition().getPossibleStates());
-		StateIdTracker.register(BuiltInRegistries.FLUID, Fluid.FLUID_STATE_REGISTRY, (fluid) -> fluid.getStateDefinition().getPossibleStates());
-
-		// map tracking
-		BlockItemTracker.register(BuiltInRegistries.ITEM);
-
 		RegistrySyncManager.bootstrapRegistries();
 	}
 }

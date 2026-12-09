@@ -6,18 +6,20 @@
     "BlocksMixin",
     "BootstrapMixin",
     "BuiltInRegistriesMixin",
-    "RegistriesDatapackGeneratorMixin",
-    "RegistryPatchGeneratorMixin",
-    "ReloadableServerRegistriesMixin",
+    "FluidsMixin",
     "IdMapperMixin",
+    "ItemsMixin",
     "MainMixin",
     "MappedRegistryAccessor",
     "MappedRegistryMixin",
     "MinecraftServerMixin",
+    "RegistriesDatapackGeneratorMixin",
     "RegistriesMixin",
     "RegistryDataLoaderMixin",
     "RegistryMixin",
+    "RegistryPatchGeneratorMixin",
     "RegistrySynchronizationMixin",
+    "ReloadableServerRegistriesMixin",
     "SerializableChunkDataMixin",
     "WorldLoaderMixin"
   ],
@@ -26,5 +28,5 @@
   },
   "overwrites": {
     "requireAnnotations": true
-  }
+	}
 }
