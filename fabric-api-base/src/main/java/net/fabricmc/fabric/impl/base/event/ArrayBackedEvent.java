@@ -67,7 +67,7 @@ class ArrayBackedEvent<T> extends Event<T> {
 	 */
 	private final @Nullable StableInvoker<T> stable;
 	/**
-	 * Whether the generation of the unrolled invoker is queued, and has not started yet. Guarded by {@link #lock}.
+	 * Whether an upgrade is queued but hasn't started yet. Guarded by {@link #lock}.
 	 */
 	private boolean upgradeQueued;
 
@@ -114,7 +114,7 @@ class ArrayBackedEvent<T> extends Event<T> {
 	}
 
 	/**
-	 * Like {@link #update()}, for {@link EventFactoryImpl#invalidate()}, which is not called with the lock held.
+	 * {@link #update()} for callers that don't already hold the lock, i.e. {@link EventFactoryImpl#invalidate()}.
 	 */
 	void invalidate() {
 		synchronized (lock) {
@@ -123,8 +123,8 @@ class ArrayBackedEvent<T> extends Event<T> {
 	}
 
 	/**
-	 * Queues the generation of the unrolled invoker, unless it is already queued: a burst of registrations
-	 * queues a single generation, for the listeners at the time it runs.
+	 * Queues generating the unrolled invoker. A burst of registrations only queues it once,
+	 * and it uses whatever listeners are registered by the time it runs.
 	 */
 	private void scheduleUpgrade(CombinedInvokerFactory<T> unrolled) {
 		if (upgradeQueued) return;
