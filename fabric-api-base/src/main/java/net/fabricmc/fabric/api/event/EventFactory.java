@@ -156,10 +156,25 @@ public final class EventFactory {
 	}
 
 	/**
-	 * The invoker factory that Fabric API generates for a listener interface, a {@code behavior} and {@code exceptions},
+	 * The invoker factory that Fabric API generates for a listener interface and a {@code behavior},
 	 * to pass to the other factory methods, like {@link #createWithPhases(Class, Function, Identifier...)}.
-	 * The event then gets the same generated invoker as with {@link #create(Class, Behavior, ExceptionHandling)}.
+	 * The event then gets the same generated invoker as with {@link #create(Class, Behavior)}.
 	 * Anywhere else, it is a regular invoker factory. It can be shared by several events of the same listener interface.
+	 * Exceptions thrown by listeners {@linkplain ExceptionHandling#PROPAGATE propagate}.
+	 *
+	 * @param type     The listener interface.
+	 * @param behavior How the listeners are called, and their results combined.
+	 * @param <T>      The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the method of the listener interface does not fit the {@code behavior}, or is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invoker(Class<T> type, Behavior behavior) {
+		return invoker(type, behavior, ExceptionHandling.PROPAGATE);
+	}
+
+	/**
+	 * Like {@link #invoker(Class, Behavior)}, with a choice of what happens when a listener throws an exception.
+	 * The event then gets the same generated invoker as with {@link #create(Class, Behavior, ExceptionHandling)}.
 	 *
 	 * @param type       The listener interface.
 	 * @param behavior   How the listeners are called, and their results combined.
@@ -177,6 +192,7 @@ public final class EventFactory {
 	 * returns something other than {@code passValue}, which is returned. Returns {@code passValue} if all listeners returned it,
 	 * or if there are none. Results are compared by identity ({@code !=}), so {@code passValue} is typically a constant,
 	 * like {@code EventResult.PASS}. For listener methods returning a reference type.
+	 * For listener methods returning {@code boolean}, use {@link Behavior#STOP_ON_FALSE} or {@link Behavior#STOP_ON_TRUE}.
 	 *
 	 * <pre>{@code
 	 * for (Listener listener : listeners) {
@@ -187,6 +203,21 @@ public final class EventFactory {
 	 * }</pre>
 	 *
 	 * <p>Like {@link #invoker}, pass it to the other factory methods, like {@link #createArrayBacked(Class, Function)}.
+	 * Exceptions thrown by listeners {@linkplain ExceptionHandling#PROPAGATE propagate}.
+	 *
+	 * @param type      The listener interface.
+	 * @param passValue The result that lets the next listener run.
+	 * @param <T>       The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if {@code passValue} is not an instance of the return type of the listener method,
+	 *                                  or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, @Nullable Object passValue) {
+		return invokerUntil(type, passValue, ExceptionHandling.PROPAGATE);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, Object)}, with a choice of what happens when a listener throws an exception.
 	 *
 	 * @param type       The listener interface.
 	 * @param passValue  The result that lets the next listener run.
@@ -201,8 +232,21 @@ public final class EventFactory {
 	}
 
 	/**
-	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code int}.
+	 * Like {@link #invokerUntil(Class, Object)}, for listener methods returning {@code int}.
 	 * Results are compared by value, like with {@code !=}.
+	 *
+	 * @param type      The listener interface.
+	 * @param passValue The result that lets the next listener run.
+	 * @param <T>       The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code int}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, int passValue) {
+		return invokerUntil(type, passValue, ExceptionHandling.PROPAGATE);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, int)}, with a choice of what happens when a listener throws an exception.
 	 *
 	 * @param type       The listener interface.
 	 * @param passValue  The result that lets the next listener run.
@@ -216,8 +260,21 @@ public final class EventFactory {
 	}
 
 	/**
-	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code long}.
+	 * Like {@link #invokerUntil(Class, Object)}, for listener methods returning {@code long}.
 	 * Results are compared by value, like with {@code !=}.
+	 *
+	 * @param type      The listener interface.
+	 * @param passValue The result that lets the next listener run.
+	 * @param <T>       The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code long}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, long passValue) {
+		return invokerUntil(type, passValue, ExceptionHandling.PROPAGATE);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, long)}, with a choice of what happens when a listener throws an exception.
 	 *
 	 * @param type       The listener interface.
 	 * @param passValue  The result that lets the next listener run.
@@ -231,9 +288,22 @@ public final class EventFactory {
 	}
 
 	/**
-	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code float}.
+	 * Like {@link #invokerUntil(Class, Object)}, for listener methods returning {@code float}.
 	 * Results are compared like with {@code !=}: {@code NaN} is not equal to anything, so a {@code NaN} pass value
 	 * lets no listener pass, and {@code 0.0f} and {@code -0.0f} are equal.
+	 *
+	 * @param type      The listener interface.
+	 * @param passValue The result that lets the next listener run.
+	 * @param <T>       The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code float}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, float passValue) {
+		return invokerUntil(type, passValue, ExceptionHandling.PROPAGATE);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, float)}, with a choice of what happens when a listener throws an exception.
 	 *
 	 * @param type       The listener interface.
 	 * @param passValue  The result that lets the next listener run.
@@ -247,9 +317,22 @@ public final class EventFactory {
 	}
 
 	/**
-	 * Like {@link #invokerUntil(Class, Object, ExceptionHandling)}, for listener methods returning {@code double}.
+	 * Like {@link #invokerUntil(Class, Object)}, for listener methods returning {@code double}.
 	 * Results are compared like with {@code !=}: {@code NaN} is not equal to anything, so a {@code NaN} pass value
 	 * lets no listener pass, and {@code 0.0} and {@code -0.0} are equal.
+	 *
+	 * @param type      The listener interface.
+	 * @param passValue The result that lets the next listener run.
+	 * @param <T>       The listener type.
+	 * @return The invoker factory.
+	 * @throws IllegalArgumentException if the listener method does not return {@code double}, or if the listener interface is not accessible to Fabric API.
+	 */
+	public static <T> Function<T[], T> invokerUntil(Class<T> type, double passValue) {
+		return invokerUntil(type, passValue, ExceptionHandling.PROPAGATE);
+	}
+
+	/**
+	 * Like {@link #invokerUntil(Class, double)}, with a choice of what happens when a listener throws an exception.
 	 *
 	 * @param type       The listener interface.
 	 * @param passValue  The result that lets the next listener run.

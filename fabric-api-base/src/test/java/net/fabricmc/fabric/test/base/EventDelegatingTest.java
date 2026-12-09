@@ -147,7 +147,7 @@ public class EventDelegatingTest {
 	@Test
 	void createWithBehaviorAndPhases() {
 		Identifier early = Identifier.fromNamespaceAndPath("test", "early");
-		Function<Returning[], Returning> invoker = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE, EventFactory.ExceptionHandling.PROPAGATE);
+		Function<Returning[], Returning> invoker = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE);
 		Event<Returning> e = EventFactory.createWithPhases(Returning.class, invoker, early, Event.DEFAULT_PHASE);
 		List<String> out = new ArrayList<>();
 		e.register(o -> !o.add("default"));
@@ -158,7 +158,7 @@ public class EventDelegatingTest {
 
 	@Test
 	void generatedInvokerFactoryIsAlsoAPlainInvokerFactory() {
-		Function<Returning[], Returning> invokers = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE, EventFactory.ExceptionHandling.PROPAGATE);
+		Function<Returning[], Returning> invokers = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE);
 		List<String> out = new ArrayList<>();
 		Returning allow = o -> o.add("allow");
 		Returning deny = o -> !o.add("deny");

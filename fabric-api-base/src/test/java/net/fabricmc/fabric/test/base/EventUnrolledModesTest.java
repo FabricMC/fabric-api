@@ -16,6 +16,7 @@
 
 package net.fabricmc.fabric.test.base;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -204,7 +205,7 @@ public class EventUnrolledModesTest {
 
 			return PASS;
 		};
-		fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, EventFactory.invokerUntil(RefCb.class, PASS, ExceptionHandling.PROPAGATE)), reference,
+		fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, EventFactory.invokerUntil(RefCb.class, PASS)), reference,
 				(i, rng) -> {
 					Res result = randomRes(i, rng, PASS);
 					return (log, b, c) -> {
@@ -228,7 +229,7 @@ public class EventUnrolledModesTest {
 
 			return NO_INT;
 		};
-		fuzz(IntCb.class, () -> EventFactory.createArrayBacked(IntCb.class, EventFactory.invokerUntil(IntCb.class, NO_INT, ExceptionHandling.PROPAGATE)), reference,
+		fuzz(IntCb.class, () -> EventFactory.createArrayBacked(IntCb.class, EventFactory.invokerUntil(IntCb.class, NO_INT)), reference,
 				(i, rng) -> {
 					int result = rng.nextInt(10) < 7 ? NO_INT : i * 1000;
 					return (log, b, c) -> {
@@ -250,7 +251,7 @@ public class EventUnrolledModesTest {
 
 			return NO_LONG;
 		};
-		fuzz(LongCb.class, () -> EventFactory.createArrayBacked(LongCb.class, EventFactory.invokerUntil(LongCb.class, NO_LONG, ExceptionHandling.PROPAGATE)), reference,
+		fuzz(LongCb.class, () -> EventFactory.createArrayBacked(LongCb.class, EventFactory.invokerUntil(LongCb.class, NO_LONG)), reference,
 				(i, rng) -> {
 					long result = rng.nextInt(10) < 7 ? NO_LONG : (long) i << 40;
 					return (log, a) -> {
@@ -274,7 +275,7 @@ public class EventUnrolledModesTest {
 
 				return pass;
 			};
-			fuzz(FloatCb.class, () -> EventFactory.createArrayBacked(FloatCb.class, EventFactory.invokerUntil(FloatCb.class, pass, ExceptionHandling.PROPAGATE)), reference,
+			fuzz(FloatCb.class, () -> EventFactory.createArrayBacked(FloatCb.class, EventFactory.invokerUntil(FloatCb.class, pass)), reference,
 					(i, rng) -> {
 						int r = rng.nextInt(10);
 						float result = r < 5 ? pass : r < 6 ? -0f : r < 7 ? Float.NaN : i + 0.5f;
@@ -295,7 +296,7 @@ public class EventUnrolledModesTest {
 
 				return pass;
 			};
-			fuzz(DoubleCb.class, () -> EventFactory.createArrayBacked(DoubleCb.class, EventFactory.invokerUntil(DoubleCb.class, pass, ExceptionHandling.PROPAGATE)), reference,
+			fuzz(DoubleCb.class, () -> EventFactory.createArrayBacked(DoubleCb.class, EventFactory.invokerUntil(DoubleCb.class, pass)), reference,
 					(i, rng) -> {
 						int r = rng.nextInt(10);
 						double result = r < 5 ? pass : r < 6 ? -0d : r < 7 ? Double.NaN : i + 0.5;
@@ -842,13 +843,17 @@ public class EventUnrolledModesTest {
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(BoolCb.class, Behavior.FIRST_NON_NULL));
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(RefCb.class, Behavior.STOP_ON_FALSE));
 		// A primitive pass value of another type than the result.
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(IntCb.class, 1L, ExceptionHandling.PROPAGATE));
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(LongCb.class, 1, ExceptionHandling.PROPAGATE));
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(DoubleCb.class, 1f, ExceptionHandling.PROPAGATE));
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(IntCb.class, null, ExceptionHandling.PROPAGATE));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(IntCb.class, 1L));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(LongCb.class, 1));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(DoubleCb.class, 1f));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(IntCb.class, null));
+		// invokerUntil for boolean results only works with a Boolean pass value, and warns to use STOP_ON_FALSE or STOP_ON_TRUE.
+		assertDoesNotThrow(() -> EventFactory.invokerUntil(BoolCb.class, true));
+		assertDoesNotThrow(() -> EventFactory.invokerUntil(BoolCb.class, Boolean.FALSE, ExceptionHandling.SUPPRESS));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(BoolCb.class, null));
 		// Pass value of the wrong type, or a result that has no pass value.
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(RefCb.class, "not a Res", ExceptionHandling.PROPAGATE));
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(VoidCb.class, 1, ExceptionHandling.PROPAGATE));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(RefCb.class, "not a Res"));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(VoidCb.class, 1));
 		// CHAIN needs exactly one parameter of the return type, which receives the previous result.
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(ChainAmbiguous.class, Behavior.CHAIN));
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(ChainNoParameter.class, Behavior.CHAIN));
