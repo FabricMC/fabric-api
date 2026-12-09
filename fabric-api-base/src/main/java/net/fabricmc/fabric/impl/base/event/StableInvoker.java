@@ -52,9 +52,6 @@ import org.jspecify.annotations.Nullable;
  * call {@link #bootstrap}.
  */
 public final class StableInvoker<T> {
-	/**
-	 * The class file of {@link StableArrayBackedEvent}, next to this one.
-	 */
 	private static final String STABLE_EVENT_CLASS_FILE = "StableArrayBackedEvent.class";
 	private static final MethodHandle STABLE_EVENT_CONSTRUCTOR = defineStableEventClass();
 	private static final MethodHandle LINK;
@@ -72,37 +69,36 @@ public final class StableInvoker<T> {
 	 */
 	final T object;
 	/**
-	 * Volatile, so that a listener registered on one thread is seen by all others, like with the volatile invoker field of
-	 * {@link net.fabricmc.fabric.api.event.Event}. A {@link java.lang.invoke.MutableCallSite} gives no such guarantee:
-	 * its {@code syncAll} is not implemented beyond a store fence.
+	 * Volatile so a listener registered on one thread is seen by all others, same as the volatile invoker field in
+	 * {@link net.fabricmc.fabric.api.event.Event}. {@link java.lang.invoke.MutableCallSite#syncAll} is only a store fence.
 	 */
 	private final VolatileCallSite site;
 	/**
-	 * The listener method, with the receiver as an additional first parameter. Looked up with the first listener.
+	 * The listener method with the receiver as its first parameter. Looked up when the first listener is registered.
 	 */
 	private @Nullable MethodHandle virtual;
 	/**
-	 * What the event does without listeners, as a constant method handle: no class is needed for it.
+	 * Call site target while there are no listeners.
 	 */
 	private final MethodHandle empty;
 
 	/**
-	 * The invoker the call site currently targets, {@code null} for the constant one of an event without listeners.
+	 * The invoker the call site targets, or {@code null} while it targets {@link #empty}.
 	 */
 	private @Nullable T current;
 	private final CombinedInvokerFactory<T> factory;
 	/**
-	 * The loop invoker of this event, kept while listeners are registered, so the call site does not need a new target.
+	 * Reused for every registration, so registering only swaps its listener array instead of retargeting the call site.
 	 */
 	private @Nullable T loop;
 	/**
-	 * Whether the call site targets {@link #lazyLoop}, which creates the loop invoker for {@link #pendingListeners} when called.
+	 * Whether the call site targets {@link #lazyLoop}, which creates {@link #loop} the first time the event fires.
 	 */
 	private boolean lazy;
 	private T @Nullable [] pendingListeners;
 	private @Nullable MethodHandle lazyLoop;
 	/**
-	 * How many times the call site got a new target, which recompiles the code that fires the event. For tests.
+	 * How often the call site was retargeted. Each retarget deoptimizes the code that fires the event. For tests.
 	 */
 	int retargets;
 
@@ -134,12 +130,11 @@ public final class StableInvoker<T> {
 	}
 
 	/**
-	 * Points the call site at the invoker for the given listeners.
+	 * Points the call site at an invoker for the given listeners.
 	 *
-	 * <p>Every new target makes the JIT throw away the code that inlined the old one. Registering listeners one by one
-	 * would do that each time, so with two listeners or more, the call site targets the loop invoker of this event,
-	 * and registering only replaces its listener array. The call site gets a new target again when the unrolled
-	 * invoker is {@linkplain #install installed}, once registrations have settled.
+	 * <p>Retargeting throws away any compiled code that inlined the old target. To avoid doing that on every registration,
+	 * events with two or more listeners use the loop invoker, and registering just swaps its listener array.
+	 * The call site is only retargeted again when the unrolled invoker is {@linkplain #install installed}.
 	 */
 	synchronized void update(T[] listeners, CombinedInvokerFactory<T> factory) {
 		switch (listeners.length) {
@@ -166,8 +161,8 @@ public final class StableInvoker<T> {
 			return;
 		}
 
-		// Generating the class of the loop invoker is expensive, and most events get their unrolled invoker, generated
-		// in the background, before they are first fired. So the loop invoker is only created if the event is fired before.
+		// Generating the loop class is expensive, and most events get their unrolled invoker before they ever fire,
+		// so don't create the loop invoker until the event actually fires.
 		pendingListeners = listeners;
 
 		if (!lazy) {
@@ -183,10 +178,9 @@ public final class StableInvoker<T> {
 	}
 
 	/**
-	 * Called when the event is fired while the call site targets {@link #lazyLoop}:
-	 * creates the loop invoker, and points the call site at it.
+	 * Called by {@link #lazyLoop} when the event fires. Creates the loop invoker and retargets the call site to it.
 	 *
-	 * @return the target to call instead.
+	 * @return the new target, to call in place of {@link #lazyLoop}.
 	 */
 	synchronized MethodHandle link() {
 		if (lazy) {
@@ -234,24 +228,22 @@ public final class StableInvoker<T> {
 	}
 
 	/**
-	 * Bootstrap of the {@code invokedynamic} instruction of the generated invokers:
-	 * hands out the call site that is the class data of the generated class.
+	 * Bootstrap method for the {@code invokedynamic} in the generated invokers. The call site is the class's class data.
 	 */
 	public static CallSite bootstrap(MethodHandles.Lookup lookup, String name, MethodType type) throws IllegalAccessException {
 		return MethodHandles.classData(lookup, "_", CallSite.class);
 	}
 
 	/**
-	 * The class file of the stable invoker of an event: a class implementing the listener interface, whose method
-	 * is a single {@code invokedynamic} onto the call site, the class data, with all parameters.
+	 * Builds the stable invoker class: it implements the listener interface, and its method just passes all arguments
+	 * to an {@code invokedynamic} on the call site.
 	 *
-	 * <p>Written by hand rather than with {@link java.lang.classfile.ClassFile}: every event needs one while the game starts,
-	 * when the class file API is not compiled yet. It is always the same apart from a few names and the parameters,
-	 * so everything else is computed once. It has no branches, so it needs no stack map frames.
+	 * <p>Written by hand instead of with {@link java.lang.classfile.ClassFile}. Every event creates one of these during startup,
+	 * when the ClassFile API is still running in the interpreter and is slow. Only a few names and the descriptor differ
+	 * between events, so the rest is precomputed. The method has no branches, so it doesn't need a stack map table.
 	 *
-	 * <p>Constant pool: the entries {@code 1} to {@code 15} are in {@link #INVOKER_CLASS_START}, then come the variable ones:
-	 * {@code 16} the class name, {@code 17} the class, {@code 18} the interface name, {@code 19} the interface,
-	 * {@code 20} the method name, {@code 21} the method descriptor, {@code 22} their name and type, {@code 23} the invokedynamic.
+	 * <p>Constant pool: 1-15 are shared and live in {@link #INVOKER_CLASS_START}. Then 16 class name, 17 class,
+	 * 18 interface name, 19 interface, 20 method name, 21 method descriptor, 22 name and type, 23 invokedynamic.
 	 */
 	private static byte[] invokerClassFile(Class<?> type, Method method, MethodType methodType) {
 		String packagePrefix = type.getPackageName().isEmpty() ? "" : type.getPackageName().replace('.', '/') + "/";
@@ -304,7 +296,6 @@ public final class StableInvoker<T> {
 		return out.toByteArray();
 	}
 
-	// The opcodes used in the class file of the stable invokers, read once: Opcode is an enum, not constants.
 	private static final int ALOAD_0 = Opcode.ALOAD_0.bytecode();
 	private static final int INVOKESPECIAL = Opcode.INVOKESPECIAL.bytecode();
 	private static final int INVOKEDYNAMIC = Opcode.INVOKEDYNAMIC.bytecode();
@@ -321,11 +312,11 @@ public final class StableInvoker<T> {
 	private static final int ARETURN = Opcode.ARETURN.bytecode();
 
 	/**
-	 * The start of the class file of the stable invokers, up to and including the constant pool entries that never change.
+	 * Everything in the stable invoker class file up to the end of the shared constant pool entries.
 	 */
 	private static final byte[] INVOKER_CLASS_START;
 	/**
-	 * The constructor of the stable invokers: {@code public <init>() { super(); }}.
+	 * The constructor, {@code public <init>() { super(); }}.
 	 */
 	private static final byte[] INVOKER_CONSTRUCTOR;
 
@@ -364,7 +355,7 @@ public final class StableInvoker<T> {
 	}
 
 	/**
-	 * Just enough to write a class file.
+	 * A growable big-endian byte buffer, enough to write a small class file.
 	 */
 	private static final class ClassFileBytes {
 		private byte[] bytes;
@@ -427,10 +418,10 @@ public final class StableInvoker<T> {
 	}
 
 	/**
-	 * Defines {@link StableArrayBackedEvent} again as a hidden class, from its own class file, so its final field is trusted.
+	 * Defines {@link StableArrayBackedEvent} again as a hidden class, so the JIT trusts its final field.
 	 */
 	private static MethodHandle defineStableEventClass() {
-		// The class is named as a string: a class literal would load the template as a regular class too.
+		// Found by file name, since a class literal would also load the template as a normal class.
 		try (InputStream in = StableInvoker.class.getResourceAsStream(STABLE_EVENT_CLASS_FILE)) {
 			if (in == null) throw new IllegalStateException("Could not find " + STABLE_EVENT_CLASS_FILE);
 

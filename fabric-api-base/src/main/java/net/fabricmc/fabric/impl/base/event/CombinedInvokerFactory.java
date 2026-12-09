@@ -93,29 +93,28 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The most listeners that get an unrolled invoker. Large ones are split into chunk methods, so the JIT still inlines every listener
-	 * call, or at least calls each chunk directly. Beyond this, generating and compiling it costs more than it is worth.
+	 * Max listeners for an unrolled invoker. Big ones get split into chunk methods so the JIT can still inline them,
+	 * but past this point generating and compiling the invoker isn't worth it.
 	 */
 	static final int MAX_UNROLLED = 1024;
 	/**
-	 * The limits of the JIT that the size of the methods of an unrolled invoker has to respect, read from the JVM the first time
-	 * they are needed, so a launcher that changed them with {@code -XX} options is respected. Loading the management classes takes
-	 * a while, which is why this is not done when this class is loaded: the first unrolled invoker is generated in the background.
+	 * HotSpot's method size limits, read from the JVM so {@code -XX} flags set by the launcher are respected.
+	 * Lives in its own class because loading the management classes is slow; this way it happens on the background
+	 * thread when the first unrolled invoker is generated, not when the game starts.
 	 *
-	 * <p>The JIT does not compile methods with more bytecode than {@link #hugeMethod} ({@code -XX:-DontCompileHugeMethods} removes
-	 * the limit). It inlines a hot method only if it has at most {@code FreqInlineSize} bytes of bytecode, 325 by default. The methods
-	 * of an unrolled invoker are kept below {@link #inlineBudget}, which leaves some margin, by splitting the listeners into chunk methods.
+	 * <p>HotSpot doesn't compile methods over 8000 bytes of bytecode unless {@code -XX:-DontCompileHugeMethods} is set,
+	 * and only inlines hot methods up to {@code FreqInlineSize} (325 bytes by default).
 	 */
 	private static final class JitLimits {
 		private static final int DEFAULT_HUGE_METHOD = 8000;
 		private static final int DEFAULT_FREQ_INLINE_SIZE = 325;
 		private static final int INLINE_MARGIN = 25;
 		/**
-		 * The most bytecode a method can have to be compiled at all.
+		 * Methods bigger than this are never compiled.
 		 */
 		static final int hugeMethod;
 		/**
-		 * The most bytecode a method of an unrolled invoker should have, for the JIT to inline it.
+		 * Max size of a generated method, a bit under {@code FreqInlineSize} so it still gets inlined.
 		 */
 		static final int inlineBudget;
 
@@ -131,7 +130,6 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 					huge = Integer.MAX_VALUE;
 				}
 			} catch (Throwable t) {
-				// Not HotSpot, or without the management module: assume the defaults.
 				LOGGER.debug("Could not read the JIT limits, assuming the defaults", t);
 			}
 
@@ -141,13 +139,12 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The name of the chunk methods of an unrolled invoker, followed by the range of listeners they call, like
-	 * {@code listeners-0-15}. Not a valid Java identifier, so it cannot clash with the method of the listener interface.
+	 * Chunk methods are named after the listeners they call, like {@code listeners-0-15}.
+	 * The dash means they can't clash with the listener method's name.
 	 */
 	private static final String CHUNK_PREFIX = "listeners-";
 	/**
-	 * The static method of an unrolled invoker that loads every entry of its class data once, see {@link #generateUnrolled}.
-	 * Not a valid Java identifier either.
+	 * Static method that resolves all class data constants up front, see {@link #generateUnrolled}.
 	 */
 	private static final String RESOLVE_CONSTANTS = "resolve-constants";
 	private static final Logger LOGGER = LoggerFactory.getLogger("fabric-api-base");
@@ -192,7 +189,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		 */
 		STORED,
 		/**
-		 * By value with an {@code int}, {@code long}, {@code float} or {@code double}, a constant in the bytecode.
+		 * By value, against an {@code int}, {@code long}, {@code float} or {@code double} constant in the bytecode.
 		 */
 		CONSTANT
 	}
@@ -220,7 +217,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Whether the results are compared with a pass value of a primitive type other than {@code boolean}.
+	 * Whether results are compared against an {@code int}, {@code long}, {@code float} or {@code double} pass value.
 	 */
 	private static boolean comparesPrimitive(Mode mode, Method method) {
 		Class<?> ret = method.getReturnType();
@@ -324,7 +321,6 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				if (ret != boolean.class) throw new IllegalArgumentException(where + " returns " + ret.getName() + ", but ANY_TRUE needs boolean");
 			}
 			case CHAIN -> {
-
 				if (ret == void.class || threadedParam < 0 || threadedParam >= params.length || params[threadedParam] != ret) {
 					throw new IllegalArgumentException(where + " needs a parameter " + threadedParam + " of its return type " + ret.getName() + " to chain the listeners");
 				}
@@ -349,8 +345,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Warns that {@code invokerUntil} was used for a listener method returning {@code boolean}, which has its own behaviors.
-	 * It works, as the same invoker as {@code STOP_ON_FALSE} or {@code STOP_ON_TRUE}, but those say what they do.
+	 * {@code invokerUntil} on a boolean listener works, but {@code STOP_ON_FALSE}/{@code STOP_ON_TRUE} are clearer.
 	 */
 	void warnIfBooleanUntil() {
 		if (method.getReturnType() == boolean.class) LOGGER.warn(useStopOnBehavior(type, method));
@@ -372,8 +367,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Whether a single listener can be its own invoker. Not when its exceptions are handled, and not when its result is compared
-	 * with a {@code float} or {@code double} pass value: {@code -0.0} is equal to {@code 0.0}, and the pass value is returned for it.
+	 * Whether a single listener can be used directly as the invoker. Not if its exceptions need handling, and not with a
+	 * {@code float} or {@code double} pass value: {@code -0.0 == 0.0}, so the invoker has to return the pass value instead.
 	 */
 	boolean passesSingleListener() {
 		Class<?> ret = method.getReturnType();
@@ -388,9 +383,6 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		return passesSingleListener() ? 2 : 1;
 	}
 
-	/**
-	 * Whether that many listeners get an unrolled invoker.
-	 */
 	boolean unrolls(int listeners) {
 		return listeners >= minUnrolled() && listeners <= MAX_UNROLLED;
 	}
@@ -464,8 +456,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				dump(bytes, "Unrolled" + n);
 			}
 
-			// The listeners (and the pass value) are the class data of the hidden class, an immutable list, and the generated code
-			// loads them as dynamic constants. They are true constants for the JIT, which knows the exact class of every listener.
+			// The listeners (and pass value) are passed as class data and loaded as dynamic constants,
+			// so the JIT sees them as constants and knows each listener's exact class.
 			Object[] data = Arrays.copyOf(listeners, n + (storesPass() ? 1 : 0), Object[].class);
 
 			if (storesPass()) {
@@ -474,8 +466,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 
 			MethodHandles.Lookup hidden = lookup.defineHiddenClassWithClassData(bytes, List.of(data), true);
 
-			// Each listener is a dynamic constant, resolved the first time it is loaded, which costs a bootstrap method call.
-			// Resolve them all here, on the background thread, rather than the first time the event is fired.
+			// Resolving a dynamic constant calls its bootstrap method. Do that here on the background thread
+			// instead of the first time the event fires.
 			hidden.findStatic(hidden.lookupClass(), RESOLVE_CONSTANTS, MethodType.methodType(void.class)).invokeExact();
 
 			return (T) hidden.findConstructor(hidden.lookupClass(), MethodType.methodType(void.class)).invoke();
@@ -487,7 +479,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The bytecode size of every method of a generated class, by name.
+	 * Bytecode size of each method in a class, by name.
 	 */
 	private static Map<String, Integer> methodSizes(byte[] bytes) {
 		Map<String, Integer> sizes = new HashMap<>();
@@ -626,10 +618,10 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Generates the class of an unrolled invoker for {@code n} listeners. If its method would be too large for the JIT to inline it,
-	 * the listeners are split into chunk methods that are small enough, called in order by the method of the listener interface.
+	 * Generates an unrolled invoker class for {@code n} listeners. If the method is too big to inline,
+	 * the listeners are split into chunk methods small enough to be inlined.
 	 *
-	 * @return the class, or {@code null} if a method would still be too large to be compiled at all.
+	 * @return the class bytes, or {@code null} if a method would still be too big to be compiled at all.
 	 */
 	private byte @Nullable [] generateUnrolledBytes(int n) {
 		byte[] bytes = generateUnrolledBytes(n, n);
@@ -655,14 +647,14 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Generates the class of an unrolled invoker for {@code n} listeners, in chunks of {@code chunk} listeners if it is less than {@code n}.
-	 * It has no state: listener {@code i} is the class data entry {@code i}, the pass value is the entry {@code n}.
+	 * Generates an unrolled invoker class with at most {@code chunk} listeners per method.
+	 * Listener {@code i} is class data entry {@code i}, and the pass value is entry {@code n}.
 	 */
 	private byte[] generateUnrolledBytes(int n, int chunk) {
 		ClassDesc self = ClassDesc.of(type.getPackageName(), "FabricEvent$Unrolled" + n);
 		ClassDesc listener = listenerDesc();
 		boolean sharedPending = exceptions == ExceptionHandling.ADD_SUPPRESSED;
-		// Without a result, the chunks pass the exception to rethrow along instead of sharing an array, see chunkDesc.
+		// VOID chunks pass the pending exception along instead of sharing an array, see chunkDesc.
 		boolean threadedPending = sharedPending && mode == Mode.VOID;
 
 		return ClassFile.of().build(self, cb -> {
@@ -696,11 +688,11 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				return;
 			}
 
-			// Each chunk calls its listeners and combines their results like the whole invoker would,
-			// so the method of the listener interface combines the results of the chunks in the same way.
+			// A chunk combines its listeners' results the same way the whole invoker does,
+			// so the main method can combine the chunks' results the same way too.
 			List<String> chunks = new ArrayList<>();
 
-			// As few chunks as the chunk size allows, with sizes that differ by at most one listener.
+			// Spread the listeners evenly, so chunk sizes differ by at most one.
 			int chunkCount = (n + chunk - 1) / chunk;
 
 			for (int i = 0; i < chunkCount; i++) {
@@ -710,14 +702,14 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 				chunks.add(name);
 
 				cb.withMethodBody(name, chunkDesc(), ClassFile.ACC_PRIVATE | ClassFile.ACC_STATIC, code -> {
-					// The parameter after those of the listener method, which only ADD_SUPPRESSED chunks have.
+					// Extra trailing parameter that only ADD_SUPPRESSED chunks have.
 					int last = sharedPending ? code.parameterSlot(method.getParameterCount()) : -1;
 
 					if (threadedPending) {
-						// The exception to rethrow so far is the last parameter, and is returned.
+						// Takes the pending exception and returns it, possibly updated.
 						emitUnrolledBody(code, self, n, listenerLoads(listener, start, end), true, new Pending(last, false), false, true);
 					} else {
-						// The exception to rethrow is shared by all chunks, through an array passed as the last parameter.
+						// The pending exception lives in a one-element array shared by all chunks.
 						Pending pending = sharedPending ? new Pending(last, true) : null;
 						emitUnrolledBody(code, self, n, listenerLoads(listener, start, end), true, pending, false, false);
 					}
@@ -755,11 +747,11 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The descriptor of the chunk methods of an unrolled invoker: static, like the method of the listener interface.
-	 * For {@link ExceptionHandling#ADD_SUPPRESSED}, the chunks also need the exception to rethrow so far. Without a result
-	 * ({@link Mode#VOID}), it is an additional last parameter, which they return. Otherwise, it is the only element of an array,
-	 * shared by all chunks, as the last parameter: that array is not allocated when the JIT inlines every chunk, but it is
-	 * when it does not, so it is only used when the chunks return something else.
+	 * Descriptor of the chunk methods: same as the listener method's, but static.
+	 *
+	 * <p>With {@link ExceptionHandling#ADD_SUPPRESSED} the chunks also need the pending exception. {@link Mode#VOID} chunks take
+	 * it as an extra parameter and return it. Other chunks already return a result, so they share a one-element array instead.
+	 * That array is only escape-analyzed away if every chunk gets inlined, which is why VOID chunks avoid it.
 	 */
 	private MethodTypeDesc chunkDesc() {
 		MethodTypeDesc desc = methodDesc();
@@ -770,7 +762,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Pushes listener {@code i} of an unrolled invoker, for {@code from <= i < to}.
+	 * One load per listener from {@code from} (inclusive) to {@code to} (exclusive).
 	 */
 	private static List<Consumer<CodeBuilder>> listenerLoads(ClassDesc listener, int from, int to) {
 		List<Consumer<CodeBuilder>> loads = new ArrayList<>(to - from);
@@ -784,13 +776,13 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Emits the body of a method of an unrolled invoker: calls each of {@code calls} in order, and combines their results.
+	 * Emits a method body of an unrolled invoker: runs {@code calls} in order and combines their results.
 	 *
-	 * @param calls     with {@code listeners}, each pushes a listener, which is then called with the arguments.
-	 *                  Otherwise, each calls a chunk method and leaves its result on the stack.
-	 * @param pending   where the exception to rethrow is kept, for {@link ExceptionHandling#ADD_SUPPRESSED}.
-	 * @param rethrow   whether the pending exception is thrown before returning, which only the method of the listener interface does.
-	 * @param returnPending whether the pending exception is returned instead, by the chunks of a {@link Mode#VOID} invoker.
+	 * @param calls         if {@code listeners}, each pushes a listener to call with the arguments.
+	 *                      Otherwise, each calls a chunk and leaves its result on the stack.
+	 * @param pending       the pending exception, for {@link ExceptionHandling#ADD_SUPPRESSED}.
+	 * @param rethrow       whether to throw the pending exception before returning. Only the main method does.
+	 * @param returnPending whether to return the pending exception instead. Only {@link Mode#VOID} chunks do.
 	 */
 	private void emitUnrolledBody(CodeBuilder code, ClassDesc self, int n, List<Consumer<CodeBuilder>> calls, boolean listeners, @Nullable Pending pending,
 			boolean rethrow, boolean returnPending) {
@@ -822,10 +814,10 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Emits the end of an invoker method: pushes the combined result and returns it, after throwing the pending exception, if any.
+	 * Emits the end of an invoker method: throws the pending exception if there is one, otherwise returns the result.
 	 *
-	 * @param early     where short-circuiting invokers jumped with their result.
-	 * @param passIndex the class data index of the pass value in an unrolled invoker, or -1 in a loop invoker.
+	 * @param early     the label short-circuiting invokers jump to with their result.
+	 * @param passIndex the class data index of the pass value, or -1 in a loop invoker.
 	 */
 	private void emitReturn(CodeBuilder code, ClassDesc self, ClassDesc returnDesc, int accSlot, @Nullable Pending pending, Label early, int passIndex) {
 		TypeKind kind = TypeKind.from(method.getReturnType());
@@ -856,8 +848,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * Where an {@link ExceptionHandling#ADD_SUPPRESSED} invoker keeps the exception to rethrow: a local,
-	 * or the only element of an array shared by the chunk methods of an unrolled invoker.
+	 * Where an {@link ExceptionHandling#ADD_SUPPRESSED} invoker keeps its pending exception:
+	 * a local, or a one-element array shared between chunks.
 	 */
 	private record Pending(int slot, boolean array) {
 		void load(CodeBuilder code) {
@@ -870,7 +862,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 		}
 
 		/**
-		 * Stores the exception on the stack.
+		 * Pops the exception off the stack and stores it.
 		 */
 		void store(CodeBuilder code) {
 			if (array) {
@@ -886,7 +878,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * A local for the exception to rethrow, initialized to {@code null}, or {@code null} unless exceptions are {@link ExceptionHandling#ADD_SUPPRESSED}.
+	 * Allocates a local for the pending exception, set to {@code null}. Returns {@code null} unless exceptions are {@link ExceptionHandling#ADD_SUPPRESSED}.
 	 */
 	private @Nullable Pending localPending(CodeBuilder code) {
 		if (exceptions != ExceptionHandling.ADD_SUPPRESSED) return null;
@@ -1063,7 +1055,7 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 			code.lcmp();
 			code.ifne(target);
 		} else if (ret == float.class) {
-			// Like !=: NaN is not equal to anything, fcmpl gives -1.
+			// fcmpl gives -1 for NaN, so NaN never equals the pass value, same as !=.
 			code.loadConstant((Float) passValue);
 			code.fcmpl();
 			code.ifne(target);
@@ -1101,9 +1093,8 @@ public final class CombinedInvokerFactory<T> implements Function<T[], T> {
 	}
 
 	/**
-	 * The entry {@code index} of the class data of the hidden class, as a dynamic constant.
-	 * One per listener: loading the whole list once and calling {@code get} makes every listener call larger,
-	 * so less of a large invoker gets inlined.
+	 * Class data entry {@code index} as a dynamic constant. One constant per listener, because loading the list once
+	 * and calling {@code get} makes every call site bigger, so less of a large invoker would get inlined.
 	 */
 	private static DynamicConstantDesc<?> classDataConstant(ClassDesc type, int index) {
 		return DynamicConstantDesc.ofNamed(ConstantDescs.BSM_CLASS_DATA_AT, ConstantDescs.DEFAULT_NAME, type, index);
