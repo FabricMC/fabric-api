@@ -112,7 +112,7 @@ public final class NetworkingChannelTest implements ModInitializer {
 			ServerPlayNetworking.registerReceiver(executor.connection, payloadType.type(), (payload, ctx) -> {
 				System.out.printf("Received packet on channel %s%n", payloadType.type().id());
 			});
-			context.getSource().sendSuccess(() -> Component.literal(String.format("Registered channel %s for %s", channel, executor.getDisplayName())), false);
+			context.getSource().sendSuccess(() -> Component.literal(String.format("Registered channel %s for %s", channel, executor.getPlainTextName())), false);
 			return 1;
 		} else {
 			throw new SimpleCommandExceptionType(Component.literal("Unknown channel id")).create();
@@ -127,7 +127,7 @@ public final class NetworkingChannelTest implements ModInitializer {
 		}
 
 		ServerPlayNetworking.unregisterReceiver(player.connection, channel);
-		context.getSource().sendSuccess(() -> Component.literal(String.format("Unregistered channel %s for %s", getId(context, "channel"), player.getDisplayName())), false);
+		context.getSource().sendSuccess(() -> Component.literal(String.format("Unregistered channel %s for %s", getId(context, "channel"), player.getPlainTextName())), false);
 
 		return 1;
 	}

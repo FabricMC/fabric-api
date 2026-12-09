@@ -48,7 +48,7 @@ public final class ServerPlayNetworkAddon extends AbstractChanneledNetworkAddon<
 	private boolean requestedReconfigure = false;
 
 	public ServerPlayNetworkAddon(ServerGamePacketListenerImpl listener, Connection connection, MinecraftServer server) {
-		super(ServerNetworkingImpl.PLAY, connection, "ServerPlayNetworkAddon for " + listener.player.getDisplayName());
+		super(ServerNetworkingImpl.PLAY, connection, "ServerPlayNetworkAddon for " + listener.player.getPlainTextName());
 		this.listener = listener;
 		this.server = server;
 		this.context = new ContextImpl(server, listener, this);
