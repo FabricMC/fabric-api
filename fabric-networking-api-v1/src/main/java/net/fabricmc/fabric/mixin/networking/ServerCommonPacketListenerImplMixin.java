@@ -26,7 +26,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundPongPacket;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
@@ -49,19 +48,12 @@ abstract class ServerCommonPacketListenerImplMixin implements PacketListenerExte
 
 	@Inject(method = "handleCustomPayload", at = @At("HEAD"), cancellable = true)
 	private void handleCustomPayloadReceivedAsync(ServerboundCustomPayloadPacket packet, CallbackInfo ci) {
-		final CustomPacketPayload payload = packet.payload();
+		if (!(getAddon() instanceof ServerConfigurationNetworkAddon addon)) {
+			return;
+		}
 
 		try {
-			boolean handled;
-
-			if (getAddon() instanceof ServerConfigurationNetworkAddon addon) {
-				handled = addon.handle(payload);
-			} else {
-				// Play should be handled in ServerGamePacketListenerImplMixin
-				throw new IllegalStateException("Unknown addon");
-			}
-
-			if (handled) {
+			if (addon.handle(packet.payload())) {
 				ci.cancel();
 			}
 		} catch (RunningOnDifferentThreadException e) {
