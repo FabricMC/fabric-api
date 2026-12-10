@@ -18,19 +18,19 @@ package net.fabricmc.fabric.impl.base.event;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.classfile.Attributes;
 import java.lang.classfile.ClassFile;
-import java.lang.classfile.Opcode;
-import java.lang.classfile.constantpool.PoolEntry;
+import java.lang.classfile.TypeKind;
+import java.lang.constant.ClassDesc;
 import java.lang.constant.ConstantDescs;
+import java.lang.constant.DirectMethodHandleDesc;
+import java.lang.constant.DynamicCallSiteDesc;
+import java.lang.constant.MethodTypeDesc;
 import java.lang.invoke.CallSite;
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandleInfo;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.invoke.VolatileCallSite;
 import java.lang.reflect.Method;
-import java.util.Arrays;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -52,6 +52,8 @@ import org.jspecify.annotations.Nullable;
  * call {@link #bootstrap}.
  */
 public final class StableInvoker<T> {
+	private static final DirectMethodHandleDesc BOOTSTRAP = ConstantDescs.ofCallsiteBootstrap(
+			ClassDesc.of(StableInvoker.class.getName()), "bootstrap", ConstantDescs.CD_CallSite);
 	private static final String STABLE_EVENT_CLASS_FILE = "StableArrayBackedEvent.class";
 	private static final MethodHandle STABLE_EVENT_CONSTRUCTOR = defineStableEventClass();
 	private static final MethodHandle LINK;
@@ -237,184 +239,26 @@ public final class StableInvoker<T> {
 	/**
 	 * Builds the stable invoker class: it implements the listener interface, and its method just passes all arguments
 	 * to an {@code invokedynamic} on the call site.
-	 *
-	 * <p>Written by hand instead of with {@link java.lang.classfile.ClassFile}. Every event creates one of these during startup,
-	 * when the ClassFile API is still running in the interpreter and is slow. Only a few names and the descriptor differ
-	 * between events, so the rest is precomputed. The method has no branches, so it doesn't need a stack map table.
-	 *
-	 * <p>Constant pool: 1-15 are shared and live in {@link #INVOKER_CLASS_START}. Then 16 class name, 17 class,
-	 * 18 interface name, 19 interface, 20 method name, 21 method descriptor, 22 name and type, 23 invokedynamic.
 	 */
 	private static byte[] invokerClassFile(Class<?> type, Method method, MethodType methodType) {
-		String packagePrefix = type.getPackageName().isEmpty() ? "" : type.getPackageName().replace('.', '/') + "/";
-		Class<?>[] params = method.getParameterTypes();
-		Class<?> ret = method.getReturnType();
-		ClassFileBytes out = new ClassFileBytes(INVOKER_CLASS_START.length + 256);
-		out.bytes(INVOKER_CLASS_START);
-		out.utf8(packagePrefix + "FabricEvent$Invoker"); // 16
-		out.u1(PoolEntry.TAG_CLASS).u2(16); // 17
-		out.utf8(type.getName().replace('.', '/')); // 18
-		out.u1(PoolEntry.TAG_CLASS).u2(18); // 19
-		out.utf8(method.getName()); // 20
-		out.utf8(methodType.toMethodDescriptorString()); // 21
-		out.u1(PoolEntry.TAG_NAME_AND_TYPE).u2(20).u2(21); // 22
-		out.u1(PoolEntry.TAG_INVOKE_DYNAMIC).u2(0).u2(22); // 23: bootstrap method 0
+		MethodTypeDesc desc = methodType.describeConstable().orElseThrow();
 
-		out.u2(ClassFile.ACC_FINAL | ClassFile.ACC_SUPER | ClassFile.ACC_SYNTHETIC);
-		out.u2(17).u2(2); // this, super
-		out.u2(1).u2(19); // interfaces
-		out.u2(0); // fields
-		out.u2(2); // methods
-		out.bytes(INVOKER_CONSTRUCTOR);
+		return ClassFile.of().build(ClassDesc.of(type.getPackageName(), "FabricEvent$Invoker"), cb -> {
+			cb.withFlags(ClassFile.ACC_FINAL | ClassFile.ACC_SYNTHETIC);
+			cb.withInterfaceSymbols(type.describeConstable().orElseThrow());
 
-		// public R method(params) { return indy(params); }
-		int paramSlots = 0;
+			cb.withMethodBody(ConstantDescs.INIT_NAME, ConstantDescs.MTD_void, ClassFile.ACC_PUBLIC, code -> {
+				code.aload(0);
+				code.invokespecial(ConstantDescs.CD_Object, ConstantDescs.INIT_NAME, ConstantDescs.MTD_void);
+				code.return_();
+			});
 
-		for (Class<?> param : params) {
-			paramSlots += slots(param);
-		}
-
-		int codeLength = 2 * params.length + 6;
-		out.u2(ClassFile.ACC_PUBLIC).u2(20).u2(21);
-		out.u2(1).u2(7).u4(12 + codeLength); // Code attribute
-		out.u2(Math.max(paramSlots, ret == void.class ? 0 : slots(ret))).u2(1 + paramSlots);
-		out.u4(codeLength);
-		int slot = 1;
-
-		for (Class<?> param : params) {
-			out.u1(param == long.class ? LLOAD : param == float.class ? FLOAD : param == double.class ? DLOAD : param.isPrimitive() ? ILOAD : ALOAD);
-			out.u1(slot); // a method has at most 255 parameter slots
-			slot += slots(param);
-		}
-
-		out.u1(INVOKEDYNAMIC).u2(23).u2(0);
-		out.u1(ret == void.class ? RETURN : ret == long.class ? LRETURN : ret == float.class ? FRETURN : ret == double.class ? DRETURN : ret.isPrimitive() ? IRETURN : ARETURN);
-		out.u2(0).u2(0); // exception handlers, attributes
-
-		// BootstrapMethods: StableInvoker.bootstrap, without arguments
-		out.u2(1).u2(15).u4(6).u2(1).u2(14).u2(0);
-		return out.toByteArray();
-	}
-
-	private static final int ALOAD_0 = Opcode.ALOAD_0.bytecode();
-	private static final int INVOKESPECIAL = Opcode.INVOKESPECIAL.bytecode();
-	private static final int INVOKEDYNAMIC = Opcode.INVOKEDYNAMIC.bytecode();
-	private static final int ILOAD = Opcode.ILOAD.bytecode();
-	private static final int LLOAD = Opcode.LLOAD.bytecode();
-	private static final int FLOAD = Opcode.FLOAD.bytecode();
-	private static final int DLOAD = Opcode.DLOAD.bytecode();
-	private static final int ALOAD = Opcode.ALOAD.bytecode();
-	private static final int RETURN = Opcode.RETURN.bytecode();
-	private static final int IRETURN = Opcode.IRETURN.bytecode();
-	private static final int LRETURN = Opcode.LRETURN.bytecode();
-	private static final int FRETURN = Opcode.FRETURN.bytecode();
-	private static final int DRETURN = Opcode.DRETURN.bytecode();
-	private static final int ARETURN = Opcode.ARETURN.bytecode();
-
-	/**
-	 * Everything in the stable invoker class file up to the end of the shared constant pool entries.
-	 */
-	private static final byte[] INVOKER_CLASS_START;
-	/**
-	 * The constructor, {@code public <init>() { super(); }}.
-	 */
-	private static final byte[] INVOKER_CONSTRUCTOR;
-
-	static {
-		MethodType bootstrap = MethodType.methodType(CallSite.class, MethodHandles.Lookup.class, String.class, MethodType.class);
-		ClassFileBytes start = new ClassFileBytes(512);
-		start.u4(ClassFile.MAGIC_NUMBER).u2(0).u2(ClassFile.JAVA_17_VERSION);
-		start.u2(24); // constant pool count
-		start.utf8(Object.class.getName().replace('.', '/')); // 1
-		start.u1(PoolEntry.TAG_CLASS).u2(1); // 2
-		start.utf8(ConstantDescs.INIT_NAME); // 3
-		start.utf8(MethodType.methodType(void.class).toMethodDescriptorString()); // 4
-		start.u1(PoolEntry.TAG_NAME_AND_TYPE).u2(3).u2(4); // 5
-		start.u1(PoolEntry.TAG_METHODREF).u2(2).u2(5); // 6: Object.<init>
-		start.utf8(Attributes.NAME_CODE); // 7
-		start.utf8(StableInvoker.class.getName().replace('.', '/')); // 8
-		start.u1(PoolEntry.TAG_CLASS).u2(8); // 9
-		start.utf8("bootstrap"); // 10
-		start.utf8(bootstrap.toMethodDescriptorString()); // 11
-		start.u1(PoolEntry.TAG_NAME_AND_TYPE).u2(10).u2(11); // 12
-		start.u1(PoolEntry.TAG_METHODREF).u2(9).u2(12); // 13: StableInvoker.bootstrap
-		start.u1(PoolEntry.TAG_METHOD_HANDLE).u1(MethodHandleInfo.REF_invokeStatic).u2(13); // 14
-		start.utf8(Attributes.NAME_BOOTSTRAP_METHODS); // 15
-		INVOKER_CLASS_START = start.toByteArray();
-
-		ClassFileBytes constructor = new ClassFileBytes(32);
-		constructor.u2(ClassFile.ACC_PUBLIC).u2(3).u2(4); // <init>()V
-		constructor.u2(1).u2(7).u4(12 + 5).u2(1).u2(1).u4(5); // Code attribute: max stack 1, max locals 1, 5 bytes
-		constructor.u1(ALOAD_0).u1(INVOKESPECIAL).u2(6).u1(RETURN);
-		constructor.u2(0).u2(0);
-		INVOKER_CONSTRUCTOR = constructor.toByteArray();
-	}
-
-	private static int slots(Class<?> type) {
-		return type == long.class || type == double.class ? 2 : 1;
-	}
-
-	/**
-	 * A growable big-endian byte buffer, enough to write a small class file.
-	 */
-	private static final class ClassFileBytes {
-		private byte[] bytes;
-		private int length;
-
-		ClassFileBytes(int capacity) {
-			bytes = new byte[capacity];
-		}
-
-		ClassFileBytes u1(int value) {
-			if (length == bytes.length) bytes = Arrays.copyOf(bytes, bytes.length * 2);
-			bytes[length++] = (byte) value;
-			return this;
-		}
-
-		ClassFileBytes u2(int value) {
-			return u1(value >>> 8).u1(value);
-		}
-
-		ClassFileBytes u4(int value) {
-			return u2(value >>> 16).u2(value);
-		}
-
-		ClassFileBytes bytes(byte[] values) {
-			if (length + values.length > bytes.length) bytes = Arrays.copyOf(bytes, Math.max(bytes.length * 2, length + values.length));
-			System.arraycopy(values, 0, bytes, length, values.length);
-			length += values.length;
-			return this;
-		}
-
-		/**
-		 * A {@code CONSTANT_Utf8} entry, in the modified UTF-8 of class files.
-		 */
-		ClassFileBytes utf8(String value) {
-			u1(PoolEntry.TAG_UTF8);
-			int lengthAt = length;
-			u2(0);
-
-			for (int i = 0; i < value.length(); i++) {
-				char c = value.charAt(i);
-
-				if (c >= 1 && c < 0x80) {
-					u1(c);
-				} else if (c < 0x800) {
-					u1(0xc0 | (c >> 6)).u1(0x80 | (c & 0x3f));
-				} else {
-					u1(0xe0 | (c >> 12)).u1(0x80 | ((c >> 6) & 0x3f)).u1(0x80 | (c & 0x3f));
-				}
-			}
-
-			int utfLength = length - lengthAt - 2;
-			bytes[lengthAt] = (byte) (utfLength >>> 8);
-			bytes[lengthAt + 1] = (byte) utfLength;
-			return this;
-		}
-
-		byte[] toByteArray() {
-			return Arrays.copyOf(bytes, length);
-		}
+			cb.withMethodBody(method.getName(), desc, ClassFile.ACC_PUBLIC, code -> {
+				CombinedInvokerFactory.loadParams(code, method.getParameterTypes());
+				code.invokedynamic(DynamicCallSiteDesc.of(BOOTSTRAP, method.getName(), desc));
+				code.return_(TypeKind.from(method.getReturnType()));
+			});
+		});
 	}
 
 	/**
