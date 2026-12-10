@@ -122,9 +122,10 @@ public class EventDelegatingTest {
 		try {
 			int initial = EventFactoryImpl.retargetCount(e);
 			e.register(tag("a")); // the listener itself
-			e.register(tag("b")); // the loop invoker of the event
+			e.register(tag("b")); // creates the loop invoker of the event when it is first fired
+			assertEquals(2, fire(e).size()); // the loop invoker
 			onLoop = EventFactoryImpl.retargetCount(e);
-			assertEquals(initial + 2, onLoop);
+			assertEquals(initial + 3, onLoop);
 
 			for (int i = 0; i < 10; i++) {
 				e.register(tag("c" + i));
@@ -146,7 +147,7 @@ public class EventDelegatingTest {
 	@Test
 	void createWithBehaviorAndPhases() {
 		Identifier early = Identifier.fromNamespaceAndPath("test", "early");
-		Function<Returning[], Returning> invoker = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE, EventFactory.ExceptionHandling.PROPAGATE);
+		Function<Returning[], Returning> invoker = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE);
 		Event<Returning> e = EventFactory.createWithPhases(Returning.class, invoker, early, Event.DEFAULT_PHASE);
 		List<String> out = new ArrayList<>();
 		e.register(o -> !o.add("default"));
@@ -157,7 +158,7 @@ public class EventDelegatingTest {
 
 	@Test
 	void generatedInvokerFactoryIsAlsoAPlainInvokerFactory() {
-		Function<Returning[], Returning> invokers = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE, EventFactory.ExceptionHandling.PROPAGATE);
+		Function<Returning[], Returning> invokers = EventFactory.invoker(Returning.class, EventFactory.Behavior.STOP_ON_FALSE);
 		List<String> out = new ArrayList<>();
 		Returning allow = o -> o.add("allow");
 		Returning deny = o -> !o.add("deny");

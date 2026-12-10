@@ -22,6 +22,7 @@ import java.lang.classfile.ClassFile;
 import java.lang.classfile.TypeKind;
 import java.lang.constant.ClassDesc;
 import java.lang.constant.ConstantDescs;
+import java.lang.constant.DirectMethodHandleDesc;
 import java.lang.constant.DynamicCallSiteDesc;
 import java.lang.constant.MethodTypeDesc;
 import java.lang.invoke.CallSite;
@@ -51,50 +52,63 @@ import org.jspecify.annotations.Nullable;
  * call {@link #bootstrap}.
  */
 public final class StableInvoker<T> {
-	private static final ClassDesc SELF = ClassDesc.of(StableInvoker.class.getName());
-	/**
-	 * The class file of {@link StableArrayBackedEvent}, next to this one.
-	 */
+	private static final DirectMethodHandleDesc BOOTSTRAP = ConstantDescs.ofCallsiteBootstrap(
+			ClassDesc.of(StableInvoker.class.getName()), "bootstrap", ConstantDescs.CD_CallSite);
 	private static final String STABLE_EVENT_CLASS_FILE = "StableArrayBackedEvent.class";
 	private static final MethodHandle STABLE_EVENT_CONSTRUCTOR = defineStableEventClass();
+	private static final MethodHandle LINK;
+
+	static {
+		try {
+			LINK = MethodHandles.lookup().findVirtual(StableInvoker.class, "link", MethodType.methodType(MethodHandle.class));
+		} catch (ReflectiveOperationException e) {
+			throw new ExceptionInInitializerError(e);
+		}
+	}
 
 	/**
 	 * The generated invoker, implementing the listener interface.
 	 */
 	final T object;
 	/**
-	 * Volatile, so that a listener registered on one thread is seen by all others, like with the volatile invoker field of
-	 * {@link net.fabricmc.fabric.api.event.Event}. A {@link java.lang.invoke.MutableCallSite} gives no such guarantee:
-	 * its {@code syncAll} is not implemented beyond a store fence.
+	 * Volatile so a listener registered on one thread is seen by all others, same as the volatile invoker field in
+	 * {@link net.fabricmc.fabric.api.event.Event}. {@link java.lang.invoke.MutableCallSite#syncAll} is only a store fence.
 	 */
 	private final VolatileCallSite site;
 	/**
-	 * The listener method, with the receiver as an additional first parameter.
+	 * The listener method with the receiver as its first parameter. Looked up when the first listener is registered.
 	 */
-	private final MethodHandle virtual;
+	private @Nullable MethodHandle virtual;
 	/**
-	 * What the event does without listeners, as a constant method handle: no class is needed for it.
+	 * Call site target while there are no listeners.
 	 */
 	private final MethodHandle empty;
 
 	/**
-	 * The invoker the call site currently targets, {@code null} for the constant one of an event without listeners.
+	 * The invoker the call site targets, or {@code null} while it targets {@link #empty}.
 	 */
 	private @Nullable T current;
+	private final CombinedInvokerFactory<T> factory;
 	/**
-	 * The loop invoker of this event, kept while listeners are registered, so the call site does not need a new target.
+	 * Reused for every registration, so registering only swaps its listener array instead of retargeting the call site.
 	 */
 	private @Nullable T loop;
 	/**
-	 * How many times the call site got a new target, which recompiles the code that fires the event. For tests.
+	 * Whether the call site targets {@link #lazyLoop}, which creates {@link #loop} the first time the event fires.
+	 */
+	private boolean lazy;
+	private T @Nullable [] pendingListeners;
+	private @Nullable MethodHandle lazyLoop;
+	/**
+	 * How often the call site was retargeted. Each retarget deoptimizes the code that fires the event. For tests.
 	 */
 	int retargets;
 
-	private StableInvoker(T object, VolatileCallSite site, MethodHandle virtual, MethodHandle empty) {
+	private StableInvoker(T object, VolatileCallSite site, MethodHandle empty, CombinedInvokerFactory<T> factory) {
 		this.object = object;
 		this.site = site;
-		this.virtual = virtual;
 		this.empty = empty;
+		this.factory = factory;
 	}
 
 	/**
@@ -104,31 +118,13 @@ public final class StableInvoker<T> {
 	static <T> ArrayBackedEvent<T> createEvent(Class<? super T> type, CombinedInvokerFactory<T> factory) {
 		Method method = factory.method;
 		MethodType methodType = MethodType.methodType(method.getReturnType(), method.getParameterTypes());
-		MethodTypeDesc desc = methodType.describeConstable().orElseThrow();
-
-		byte[] bytes = ClassFile.of().build(ClassDesc.of(type.getPackageName(), "FabricEvent$Invoker"), cb -> {
-			cb.withFlags(ClassFile.ACC_FINAL | ClassFile.ACC_SYNTHETIC);
-			cb.withInterfaceSymbols(type.describeConstable().orElseThrow());
-
-			cb.withMethodBody(ConstantDescs.INIT_NAME, ConstantDescs.MTD_void, ClassFile.ACC_PUBLIC, code -> {
-				code.aload(0);
-				code.invokespecial(ConstantDescs.CD_Object, ConstantDescs.INIT_NAME, ConstantDescs.MTD_void);
-				code.return_();
-			});
-
-			cb.withMethodBody(method.getName(), desc, ClassFile.ACC_PUBLIC, code -> {
-				CombinedInvokerFactory.loadParams(code, method.getParameterTypes());
-				code.invokedynamic(DynamicCallSiteDesc.of(ConstantDescs.ofCallsiteBootstrap(SELF, "bootstrap", ConstantDescs.CD_CallSite), method.getName(), desc));
-				code.return_(TypeKind.from(method.getReturnType()));
-			});
-		});
 
 		try {
+			byte[] bytes = invokerClassFile(type, method, methodType);
 			VolatileCallSite site = new VolatileCallSite(methodType);
 			MethodHandles.Lookup hidden = factory.lookup.defineHiddenClassWithClassData(bytes, site, true);
 			T object = (T) hidden.findConstructor(hidden.lookupClass(), MethodType.methodType(void.class)).invoke();
-			MethodHandle virtual = factory.lookup.findVirtual(type, method.getName(), methodType);
-			StableInvoker<T> stable = new StableInvoker<>(object, site, virtual, factory.emptyTarget());
+			StableInvoker<T> stable = new StableInvoker<>(object, site, factory.emptyTarget(), factory);
 			return (ArrayBackedEvent<T>) STABLE_EVENT_CONSTRUCTOR.invoke(type, factory, stable, object);
 		} catch (Throwable t) {
 			throw new IllegalStateException("Could not create the invoker of an event for " + type.getName(), t);
@@ -136,14 +132,13 @@ public final class StableInvoker<T> {
 	}
 
 	/**
-	 * Points the call site at the invoker for the given listeners.
+	 * Points the call site at an invoker for the given listeners.
 	 *
-	 * <p>Every new target makes the JIT throw away the code that inlined the old one. Registering listeners one by one
-	 * would do that each time, so with two listeners or more, the call site targets the loop invoker of this event,
-	 * and registering only replaces its listener array. The call site gets a new target again when the unrolled
-	 * invoker is {@linkplain #install installed}, once registrations have settled.
+	 * <p>Retargeting throws away any compiled code that inlined the old target. To avoid doing that on every registration,
+	 * events with two or more listeners use the loop invoker, and registering just swaps its listener array.
+	 * The call site is only retargeted again when the unrolled invoker is {@linkplain #install installed}.
 	 */
-	void update(T[] listeners, CombinedInvokerFactory<T> factory) {
+	synchronized void update(T[] listeners, CombinedInvokerFactory<T> factory) {
 		switch (listeners.length) {
 			case 0 -> {
 				if (current != null || retargets == 0) {
@@ -162,19 +157,46 @@ public final class StableInvoker<T> {
 	}
 
 	private void targetLoop(T[] listeners, CombinedInvokerFactory<T> factory) {
-		if (loop == null) {
-			loop = factory.newLoop(listeners);
-		} else {
+		if (loop != null) {
 			factory.setLoopListeners(loop, listeners);
+			target(loop);
+			return;
 		}
 
-		target(loop);
+		// Generating the loop class is expensive, and most events get their unrolled invoker before they ever fire,
+		// so don't create the loop invoker until the event actually fires.
+		pendingListeners = listeners;
+
+		if (!lazy) {
+			if (lazyLoop == null) {
+				// (args) -> link().invokeExact(args)
+				lazyLoop = MethodHandles.foldArguments(MethodHandles.exactInvoker(site.type()), LINK.bindTo(this));
+			}
+
+			target(lazyLoop, null);
+			lazy = true;
+			pendingListeners = listeners;
+		}
+	}
+
+	/**
+	 * Called by {@link #lazyLoop} when the event fires. Creates the loop invoker and retargets the call site to it.
+	 *
+	 * @return the new target, to call in place of {@link #lazyLoop}.
+	 */
+	synchronized MethodHandle link() {
+		if (lazy) {
+			loop = factory.newLoop(pendingListeners);
+			target(loop);
+		}
+
+		return site.getTarget();
 	}
 
 	/**
 	 * Points the call site at the unrolled invoker.
 	 */
-	void install(T unrolled) {
+	synchronized void install(T unrolled) {
 		target(unrolled);
 	}
 
@@ -186,7 +208,15 @@ public final class StableInvoker<T> {
 	}
 
 	private void target(T invoker) {
-		if (invoker != current) {
+		if (invoker != current || lazy) {
+			if (virtual == null) {
+				try {
+					virtual = factory.lookup.findVirtual(factory.type, factory.method.getName(), site.type());
+				} catch (ReflectiveOperationException e) {
+					throw new IllegalStateException("Could not find the listener method of " + factory.type.getName(), e);
+				}
+			}
+
 			target(virtual.bindTo(invoker), invoker);
 		}
 	}
@@ -194,22 +224,48 @@ public final class StableInvoker<T> {
 	private void target(MethodHandle target, @Nullable T invoker) {
 		site.setTarget(target);
 		current = invoker;
+		lazy = false;
+		pendingListeners = null;
 		retargets++;
 	}
 
 	/**
-	 * Bootstrap of the {@code invokedynamic} instruction of the generated invokers:
-	 * hands out the call site that is the class data of the generated class.
+	 * Bootstrap method for the {@code invokedynamic} in the generated invokers. The call site is the class's class data.
 	 */
 	public static CallSite bootstrap(MethodHandles.Lookup lookup, String name, MethodType type) throws IllegalAccessException {
 		return MethodHandles.classData(lookup, "_", CallSite.class);
 	}
 
 	/**
-	 * Defines {@link StableArrayBackedEvent} again as a hidden class, from its own class file, so its final field is trusted.
+	 * Builds the stable invoker class: it implements the listener interface, and its method just passes all arguments
+	 * to an {@code invokedynamic} on the call site.
+	 */
+	private static byte[] invokerClassFile(Class<?> type, Method method, MethodType methodType) {
+		MethodTypeDesc desc = methodType.describeConstable().orElseThrow();
+
+		return ClassFile.of().build(ClassDesc.of(type.getPackageName(), "FabricEvent$Invoker"), cb -> {
+			cb.withFlags(ClassFile.ACC_FINAL | ClassFile.ACC_SYNTHETIC);
+			cb.withInterfaceSymbols(type.describeConstable().orElseThrow());
+
+			cb.withMethodBody(ConstantDescs.INIT_NAME, ConstantDescs.MTD_void, ClassFile.ACC_PUBLIC, code -> {
+				code.aload(0);
+				code.invokespecial(ConstantDescs.CD_Object, ConstantDescs.INIT_NAME, ConstantDescs.MTD_void);
+				code.return_();
+			});
+
+			cb.withMethodBody(method.getName(), desc, ClassFile.ACC_PUBLIC, code -> {
+				CombinedInvokerFactory.loadParams(code, method.getParameterTypes());
+				code.invokedynamic(DynamicCallSiteDesc.of(BOOTSTRAP, method.getName(), desc));
+				code.return_(TypeKind.from(method.getReturnType()));
+			});
+		});
+	}
+
+	/**
+	 * Defines {@link StableArrayBackedEvent} again as a hidden class, so the JIT trusts its final field.
 	 */
 	private static MethodHandle defineStableEventClass() {
-		// The class is named as a string: a class literal would load the template as a regular class too.
+		// Found by file name, since a class literal would also load the template as a normal class.
 		try (InputStream in = StableInvoker.class.getResourceAsStream(STABLE_EVENT_CLASS_FILE)) {
 			if (in == null) throw new IllegalStateException("Could not find " + STABLE_EVENT_CLASS_FILE);
 
