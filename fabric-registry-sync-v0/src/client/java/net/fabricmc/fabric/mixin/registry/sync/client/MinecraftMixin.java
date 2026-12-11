@@ -61,11 +61,6 @@ class MinecraftMixin {
 		CreativeModeTabs.validate();
 	}
 
-	@Inject(method = "<init>", at = @At("RETURN"))
-	private void afterClientSetup(GameConfig gameConfig, CallbackInfo ci) {
-		BuiltInClientRegistries.bootStrap();
-	}
-
 	@Unique
 	private static void unmap() throws RemapException {
 		for (Identifier registryId : BuiltInRegistries.REGISTRY.keySet()) {

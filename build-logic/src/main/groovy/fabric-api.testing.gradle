@@ -113,14 +113,14 @@ def addClientOutputDependency = { String projectPath ->
 dependencies {
 	testmodClientImplementation files(clientOutputs)
 
-	if (project.name != "fabric-gametest-api-v1" && rootProject.findProject(":fabric-gametest-api-v1") != null) {
+	if ((project.name != "fabric-gametest-api-v1" && project.name != "fabric-client-registries-v1") && rootProject.findProject(":fabric-gametest-api-v1") != null) {
 		testmodImplementation project(path: ':fabric-gametest-api-v1')
 		addClientOutputDependency(":fabric-gametest-api-v1")
 		testmodImplementation project(path: ':fabric-resource-loader-v1')
 		addClientOutputDependency(":fabric-resource-loader-v1")
 	}
 
-	if (project.name != "fabric-registry-sync-v0" && rootProject.findProject(":fabric-registry-sync-v0") != null) {
+	if ((project.name != "fabric-registry-sync-v0" && project.name != "fabric-client-registries-v1") && rootProject.findProject(":fabric-registry-sync-v0") != null) {
 		testmodRuntimeOnly project(path: ':fabric-registry-sync-v0')
 		addClientOutputDependency(":fabric-registry-sync-v0")
 	}
