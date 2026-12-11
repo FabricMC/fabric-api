@@ -51,6 +51,8 @@ import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
 ///
 /// @param <T> The type stored in the Registry
 /// @param <R> The registry type
+// TODO???
+@Deprecated
 public final class FabricClientRegistryBuilder<T, R extends WritableRegistry<T>> {
 	/// Create a new [FabricClientRegistryBuilder], the registry has the [RegistryAttribute#MODDED] attribute by default.
 	///

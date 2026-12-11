@@ -1,0 +1,21 @@
+plugins {
+	id 'fabric-api.module'
+}
+
+loom {
+// TODO
+	accessWidenerPath = file("src/client/resources/fabric-client-registries-v1.classtweaker")
+}
+
+fabricApiModule {
+	moduleDependencies(
+		'fabric-api-base',
+	)
+
+	// TODO
+//	testDependencies(
+//		':fabric-lifecycle-events-v1',
+//		':fabric-command-api-v2',
+//		':fabric-client-gametest-api-v1'
+//	)
+}

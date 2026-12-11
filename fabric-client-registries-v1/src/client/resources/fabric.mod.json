@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "fabric-client-registries-v1",
+  "name": "Fabric Client Registries (v1)",
+  "version": "${version}",
+  "environment": "client",
+  "license": "Apache-2.0",
+  "icon": "assets/fabric-client-registries-v1/icon.png",
+  "contact": {
+    "homepage": "https://fabricmc.net",
+    "irc": "irc://irc.esper.net:6667/fabric",
+    "issues": "https://github.com/FabricMC/fabric/issues",
+    "sources": "https://github.com/FabricMC/fabric"
+  },
+  "authors": [
+    "FabricMC"
+  ],
+  "_comment": "TODO REVIEW I removed resloader and networking",
+  "depends": {
+    "fabricloader": ">=0.20.0"
+  },
+  "description": "TODO come up with a description",
+  "entrypoints": {
+  },
+  "mixins": [
+    "fabric-client-registries-v1.client.mixins.json"
+  ],
+  "accessWidener": "fabric-client-registries-v1.classtweaker",
+  "custom": {
+    "_comment": "REVIEW THIS",
+    "fabric-api:module-lifecycle": "stable"
+  }
+}
