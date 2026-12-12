@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
@@ -62,12 +63,22 @@ public final class CommandTest implements ModInitializer {
 
 			try {
 				dispatcher.register(literal("failure_due_require").requires(ctx -> false));
+				throw new RuntimeException("Failed to validate requirement");
 			} catch (UnsupportedOperationException exception) {
 				LOGGER.info("Successfully failed a requirement check!", exception);
 			}
 
 			try {
+				dispatcher.register(literal("failure_due_suggestion").then(argument("fail", StringArgument.word())
+						.suggests((_, builder) -> builder.buildFuture())));
+				throw new RuntimeException("Failed to suggestion requirement");
+			} catch (UnsupportedOperationException exception) {
+				LOGGER.info("Successfully failed a suggestion check!", exception);
+			}
+
+			try {
 				dispatcher.register(literal("failure_due_argument").then(argument("fail", DoubleArgumentType.doubleArg())));
+				throw new RuntimeException("Failed to validate argument type");
 			} catch (UnsupportedOperationException exception) {
 				LOGGER.info("Successfully failed a argument type check!", exception);
 			}

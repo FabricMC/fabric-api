@@ -20,5 +20,5 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public interface InternalArgumentBuilderExtension {
-	void fabric$setValidators(Consumer<Predicate<?>> requirementValidator);
+	void fabric$setRequirementValidator(Consumer<Predicate<?>> requirementValidator);
 }
