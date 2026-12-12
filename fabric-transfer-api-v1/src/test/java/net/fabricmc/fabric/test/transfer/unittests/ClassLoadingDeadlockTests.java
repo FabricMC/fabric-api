@@ -19,16 +19,10 @@ package net.fabricmc.fabric.test.transfer.unittests;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-public class ClassLoadingDeadlockTests extends AbstractTransferApiTest {
-	@BeforeAll
-	static void beforeAll() {
-		bootstrap();
-	}
-
+public class ClassLoadingDeadlockTests {
 	@Test
 	@Timeout(value = 3, unit = TimeUnit.SECONDS)
 	void loadingCauldronFluidContentAndFluidStorageOffThreadShouldNotDeadlock() throws Exception {

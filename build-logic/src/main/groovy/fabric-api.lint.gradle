@@ -1,4 +1,6 @@
 import net.fabricmc.fabric.impl.build.FabricApiBuildUtils
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
 
 plugins {
 	id "checkstyle"
@@ -8,6 +10,18 @@ plugins {
 checkstyle {
 	configFile = rootProject.file("checkstyle.xml")
 	toolVersion = FabricApiBuildUtils.version(project, "checkstyle")
+}
+
+abstract class CheckstyleLimit implements BuildService<BuildServiceParameters.None> {
+}
+
+// Reuse a small pool of Checkstyle JVMs to avoid repeated startup costs across modules.
+def checkstyleLimit = gradle.sharedServices.registerIfAbsent("checkstyleLimit", CheckstyleLimit) {
+	maxParallelUsages = 4
+}
+
+tasks.withType(Checkstyle).configureEach {
+	usesService(checkstyleLimit)
 }
 
 spotless {

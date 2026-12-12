@@ -16,12 +16,8 @@
 
 package net.fabricmc.fabric.test.base;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.spongepowered.asm.mixin.MixinEnvironment;
-
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 
 /**
  * A simple unit test that forces Mixin to load and apply all mixins.
@@ -29,12 +25,6 @@ import net.minecraft.server.Bootstrap;
  * <p>This test is useful when porting to a new version as you don't need to wait for the game to load to check for mixin errors.
  */
 public class MixinAuditTest {
-	@BeforeAll
-	static void beforeAll() {
-		SharedConstants.tryDetectVersion();
-		Bootstrap.bootStrap();
-	}
-
 	@Test
 	void auditMixins() {
 		MixinEnvironment.getCurrentEnvironment().audit();
