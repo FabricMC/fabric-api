@@ -30,6 +30,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 
 import net.fabricmc.fabric.api.registry.LandPathTypeRegistry;
+import net.fabricmc.fabric.impl.content.registry.LandPathTypeRegistryImpl;
 
 @Mixin(PathfindingContext.class)
 abstract class PathfindingContextMixin {
@@ -44,6 +45,10 @@ abstract class PathfindingContextMixin {
 	 */
 	@Inject(method = "getPathTypeFromState", at = @At(value = "INVOKE_ASSIGN", target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;"), cancellable = true)
 	private void onGetNodeType(int x, int y, int z, CallbackInfoReturnable<PathType> cir, @Local(name = "pos") BlockPos pos) {
+		if (LandPathTypeRegistryImpl.isEmpty()) {
+			return;
+		}
+
 		final PathType neighborPathType = LandPathTypeRegistry.getPathType(getBlockState(pos), level(), pos, true);
 
 		if (neighborPathType != null) {
