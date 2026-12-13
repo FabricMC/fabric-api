@@ -40,8 +40,8 @@ public interface FabricAdvancementBuilder {
 	/**
 	 * Returns the criteria of this builder.
 	 *
-	 * <p>The returned map is an immutable copy; use {@link #updateCriteria(Map)} to write modified
-	 * criteria back to this builder.
+	 * <p>The returned map is an immutable copy; use {@link #updateCriterion(String, Criterion)} or
+	 * {@link #updateCriteria(Map)} to write modified criteria back to this builder.
 	 *
 	 * @return the criteria, keyed by their name
 	 */
@@ -65,7 +65,7 @@ public interface FabricAdvancementBuilder {
 	/**
 	 * Updates a criterion of this builder.
 	 *
-	 * @param name the name of the updated criterion
+	 * @param name      the name of the updated criterion
 	 * @param criterion the new criterion
 	 * @return this builder
 	 */
