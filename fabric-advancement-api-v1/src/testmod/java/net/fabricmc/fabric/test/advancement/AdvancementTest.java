@@ -126,6 +126,15 @@ public class AdvancementTest implements ModInitializer {
 					throw new AssertionError("updateCriteria should have set the criteria to " + criteria.keySet() + ", got " + builder.getCriteria().keySet());
 				}
 
+				// A criterion can be updated
+				Criterion<?> updateCriterion = InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIRT);
+				builder.updateCriterion("diamond_sword", updateCriterion);
+
+				if (!builder.getCriteria().get("diamond_sword").equals(updateCriterion)) {
+					throw new AssertionError("updateCriterion should have set the diamond_sword criterion trigger instance to "
+							+ updateCriterion + ", got " + builder.getCriteria().get("diamond_sword").triggerInstance());
+				}
+
 				// Require the new criteria without touching other configured requirements
 				builder.requireCriterion("stone_pickaxe");
 				builder.requireCriteria(List.of("stone_pickaxe", "diamond_sword"));
