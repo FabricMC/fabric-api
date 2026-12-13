@@ -198,11 +198,7 @@ public final class FabricApiBuildUtils {
 		}
 	}
 
-	public static boolean publishedArtifactExists(Project project, String projectName, String projectVersion) throws IOException, InterruptedException {
-		if (!project.getProviders().environmentVariable("MAVEN_URL").isPresent()) {
-			return false;
-		}
-
+	public static boolean publishedArtifactExists(String projectName, String projectVersion) throws IOException, InterruptedException {
 		String artifactPath = "https://maven.fabricmc.net/net/fabricmc/fabric-api/%s/%s/%s-%s.pom".formatted(projectName, projectVersion, projectName, projectVersion);
 		HttpRequest request = HttpRequest.newBuilder()
 				.uri(URI.create(artifactPath))
