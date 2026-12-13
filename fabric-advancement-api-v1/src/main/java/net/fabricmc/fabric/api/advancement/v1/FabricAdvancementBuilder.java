@@ -63,6 +63,17 @@ public interface FabricAdvancementBuilder {
 	}
 
 	/**
+	 * Updates a criterion of this builder.
+	 *
+	 * @param name the name of the updated criterion
+	 * @param criterion the new criterion
+	 * @return this builder
+	 */
+	default Advancement.Builder updateCriterion(String name, Criterion<?> criterion) {
+		throw new UnsupportedOperationException("Implemented via mixin");
+	}
+
+	/**
 	 * Removes a criterion from this builder.
 	 *
 	 * <p>The criterion is also removed from the {@linkplain #getRequirements() requirements}.
