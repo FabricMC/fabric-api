@@ -16,19 +16,17 @@
 
 package net.fabricmc.fabric.api.registry;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+
+import net.fabricmc.fabric.impl.content.registry.LandPathTypeRegistryImpl;
 
 /**
  * A registry to associate block states with specific path types.
@@ -38,9 +36,6 @@ import net.minecraft.world.level.pathfinder.PathType;
  * Duplicated registrations for the same block will replace the previous registration entry.
  */
 public final class LandPathTypeRegistry {
-	private static final Logger LOGGER = LoggerFactory.getLogger(LandPathTypeRegistry.class);
-	private static final Map<Block, PathTypeProvider> PATH_TYPES = new IdentityHashMap<>();
-
 	private LandPathTypeRegistry() {
 	}
 
@@ -75,12 +70,7 @@ public final class LandPathTypeRegistry {
 		Objects.requireNonNull(block, "Block cannot be null!");
 		Objects.requireNonNull(provider, "StaticPathTypeProvider cannot be null!");
 
-		// Registers the provider.
-		PathTypeProvider old = PATH_TYPES.put(block, provider);
-
-		if (old != null) {
-			LOGGER.debug("Replaced PathType provider for the block {}", block);
-		}
+		LandPathTypeRegistryImpl.register(block, provider);
 	}
 
 	/**
@@ -98,12 +88,7 @@ public final class LandPathTypeRegistry {
 		Objects.requireNonNull(block, "Block cannot be null!");
 		Objects.requireNonNull(provider, "DynamicPathTypeProvider cannot be null!");
 
-		// Registers the provider.
-		PathTypeProvider old = PATH_TYPES.put(block, provider);
-
-		if (old != null) {
-			LOGGER.debug("Replaced PathType provider for the block {}", block);
-		}
+		LandPathTypeRegistryImpl.register(block, provider);
 	}
 
 	/**
@@ -165,7 +150,7 @@ public final class LandPathTypeRegistry {
 	public static PathTypeProvider getPathTypeProvider(Block block) {
 		Objects.requireNonNull(block, "Block cannot be null!");
 
-		return PATH_TYPES.get(block);
+		return LandPathTypeRegistryImpl.getPathTypeProvider(block);
 	}
 
 	/**
