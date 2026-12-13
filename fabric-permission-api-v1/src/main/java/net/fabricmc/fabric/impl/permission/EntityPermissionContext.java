@@ -68,7 +68,7 @@ public class EntityPermissionContext implements PermissionContext {
 		} else if (key == PermissionContext.ENTITY) {
 			return (T) this.entity;
 		} else if (key == PermissionContext.COMMAND_SOURCE_STACK) {
-			return (T) this.entity instanceof ServerPlayer player ? (T) player.commandSource() : null;
+			return this.entity instanceof ServerPlayer player ? (T) player.createCommandSourceStack() : null;
 		} else if (key == PermissionContext.SERVER) {
 			return (T) this.server;
 		}
