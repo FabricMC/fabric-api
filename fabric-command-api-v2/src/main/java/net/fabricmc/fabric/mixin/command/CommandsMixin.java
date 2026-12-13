@@ -31,9 +31,11 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.CustomSuggestion;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.impl.command.InternalArgumentBuilderExtension;
+import net.fabricmc.fabric.impl.command.InternalRequiredArgumentBuilderExtension;
 
 @Mixin(Commands.class)
 abstract class CommandsMixin {
@@ -44,13 +46,14 @@ abstract class CommandsMixin {
 
 	@ModifyReturnValue(method = "literal", at = @At("RETURN"))
 	private static LiteralArgumentBuilder<CommandSourceStack> setupValidatorsForLiteral(LiteralArgumentBuilder<CommandSourceStack> original) {
-		((InternalArgumentBuilderExtension) original).fabric$setValidators(CommandBoxAccessor::fabric$convertNodePermissionCheck);
+		((InternalArgumentBuilderExtension) original).fabric$setRequirementValidator(CommandBoxAccessor::fabric$convertNodePermissionCheck);
 		return original;
 	}
 
 	@ModifyReturnValue(method = "argument", at = @At("RETURN"))
 	private static RequiredArgumentBuilder<CommandSourceStack, ?> setupValidatorsForArgument(RequiredArgumentBuilder<CommandSourceStack, ?> original) {
-		((InternalArgumentBuilderExtension) original).fabric$setValidators(CommandBoxAccessor::fabric$convertNodePermissionCheck);
+		((InternalArgumentBuilderExtension) original).fabric$setRequirementValidator(CommandBoxAccessor::fabric$convertNodePermissionCheck);
+		((InternalRequiredArgumentBuilderExtension) original).fabric$setSuggestionValidator(CustomSuggestion::castOrThrow);
 		return original;
 	}
 

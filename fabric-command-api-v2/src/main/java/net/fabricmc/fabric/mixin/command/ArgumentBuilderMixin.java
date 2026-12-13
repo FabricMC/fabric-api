@@ -39,7 +39,7 @@ class ArgumentBuilderMixin implements InternalArgumentBuilderExtension {
 	}
 
 	@Override
-	public void fabric$setValidators(Consumer<Predicate<?>> requirementValidator) {
+	public void fabric$setRequirementValidator(Consumer<Predicate<?>> requirementValidator) {
 		this.requirementValidator = requirementValidator;
 	}
 }
