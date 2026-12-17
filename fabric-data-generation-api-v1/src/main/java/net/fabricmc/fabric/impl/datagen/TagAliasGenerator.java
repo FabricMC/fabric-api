@@ -32,7 +32,7 @@ import net.fabricmc.fabric.impl.tag.TagAliasGroup;
 
 public final class TagAliasGenerator {
 	public static String getDirectory(ResourceKey<? extends Registry<?>> registryKey) {
-		String directory = "fabric/tag_aliases/";
+		String directory = "fabric/tag_alias/";
 		Identifier registryId = registryKey.identifier();
 
 		if (!Identifier.DEFAULT_NAMESPACE.equals(registryId.getNamespace())) {
