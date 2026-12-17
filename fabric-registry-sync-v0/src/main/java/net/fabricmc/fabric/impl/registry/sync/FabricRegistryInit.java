@@ -26,6 +26,9 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.Version;
+import net.fabricmc.loader.api.VersionParsingException;
 
 public class FabricRegistryInit implements ModInitializer {
 	private static final int MAX_PACKET_SIZE = Integer.getInteger("fabric.registry.sync.max_packet_size", 128 * 1024 * 1024);
@@ -237,6 +240,23 @@ public class FabricRegistryInit implements ModInitializer {
 		// Synced via ByteBufCodecs.registryValue
 		RegistryAttributeHolder.get(BuiltInRegistries.DEBUG_SUBSCRIPTION)
 				.addAttribute(RegistryAttribute.SYNCED);
+
+		// ServerboundSetGameRulePacket switched from resource keys to registry IDs in 26.4.1-rc-4.
+		// TODO Remove this once we drop support for versions below 26.4.1-rc-4.
+		Version minecraftVersion = FabricLoader.getInstance()
+				.getModContainer("minecraft")
+				.orElseThrow()
+				.getMetadata()
+				.getVersion();
+
+		try {
+			if (minecraftVersion.compareTo(Version.parse("26.4.1-rc.4")) >= 0) {
+				RegistryAttributeHolder.get(BuiltInRegistries.GAME_RULE)
+						.addAttribute(RegistryAttribute.SYNCED);
+			}
+		} catch (VersionParsingException e) {
+			throw new RuntimeException("Failed to parse Minecraft version: " + minecraftVersion, e);
+		}
 
 		// Required for save integrity
 		RegistryAttributeHolder.get(Registries.BIOME)
