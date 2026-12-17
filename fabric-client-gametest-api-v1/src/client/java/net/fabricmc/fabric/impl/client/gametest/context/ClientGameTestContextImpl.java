@@ -50,6 +50,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractCycleButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -96,7 +97,7 @@ public final class ClientGameTestContextImpl implements ClientGameTestContext {
 		// Messes with the consistency of gametests
 		options.tutorialStep = TutorialSteps.NONE;
 		options.cloudStatus().set(CloudStatus.OFF);
-		options.maxAnisotropyBit().set(0);
+		options.textureFiltering().set(TextureFilteringMethod.NONE);
 		options.chunkSectionFadeInTime().set(0D);
 
 		// Messes with game tests starting

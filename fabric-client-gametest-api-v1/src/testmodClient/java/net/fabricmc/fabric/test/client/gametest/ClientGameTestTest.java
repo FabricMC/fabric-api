@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.pipeline.MainTarget;
@@ -29,6 +30,7 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
@@ -47,10 +49,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotComparisonOptions;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.fabricmc.fabric.impl.client.gametest.context.ClientGameTestContextImpl;
 import net.fabricmc.fabric.test.client.gametest.mixin.TitleScreenAccessor;
 
 public class ClientGameTestTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
+		testDefaultTextureFiltering(context);
+
 		{
 			waitForTitleScreenFade(context);
 			context.takeScreenshot("title_screen");
@@ -184,6 +189,36 @@ public class ClientGameTestTest implements FabricClientGameTest {
 		}
 
 		setDebugOverlay(context, false);
+	}
+
+	private static void testDefaultTextureFiltering(ClientGameTestContext context) {
+		TextureFilteringMethod original = context.computeOnClient(client -> client.options.textureFiltering().get());
+
+		try {
+			for (TextureFilteringMethod filtering : List.of(TextureFilteringMethod.ANISOTROPIC, TextureFilteringMethod.RGSS)) {
+				context.runOnClient(client -> {
+					client.options.textureFiltering().set(filtering);
+					ClientGameTestContextImpl.initGameOptions(client.options);
+
+					if (client.options.textureFiltering().get() != TextureFilteringMethod.NONE) {
+						throw new AssertionError("Expected client gametest initialization to disable texture filtering");
+					}
+
+					client.options.textureFiltering().set(filtering);
+				});
+				context.restoreDefaultGameOptions();
+				context.runOnClient(client -> {
+					if (client.options.textureFiltering().get() != TextureFilteringMethod.NONE) {
+						throw new AssertionError("Expected client gametest defaults to disable texture filtering");
+					}
+				});
+			}
+		} finally {
+			context.runOnClient(client -> {
+				client.options.textureFiltering().set(original);
+				ClientGameTestContextImpl.initGameOptions(client.options);
+			});
+		}
 	}
 
 	private static void waitForTitleScreenFade(ClientGameTestContext context) {

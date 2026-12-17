@@ -72,9 +72,9 @@
  *         <td>Consistency of tests</td>
  *     </tr>
  *     <tr>
- *         <td>{@linkplain net.minecraft.client.Options#maxAnisotropyBit() Anisotropic filtering}</td>
- *         <td>{@code 0} (disabled)</td>
- *         <td>{@code 2}</td>
+ *         <td>{@linkplain net.minecraft.client.Options#textureFiltering() Texture filtering}</td>
+ *         <td>{@link net.minecraft.client.TextureFilteringMethod#NONE NONE}</td>
+ *         <td>{@link net.minecraft.client.TextureFilteringMethod#NONE NONE}</td>
  *         <td>Consistency of tests</td>
  *     </tr>
  *     <tr>
