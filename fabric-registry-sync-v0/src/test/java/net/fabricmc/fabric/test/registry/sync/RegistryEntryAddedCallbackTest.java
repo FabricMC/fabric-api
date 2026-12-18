@@ -17,9 +17,11 @@
 package net.fabricmc.fabric.test.registry.sync;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -40,9 +42,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 
+@SuppressWarnings("deprecation")
 public class RegistryEntryAddedCallbackTest {
 	@Mock
 	private Consumer<Holder.Reference<String>> mockConsumer;
@@ -90,6 +94,27 @@ public class RegistryEntryAddedCallbackTest {
 		assertEquals("before", values.getFirst());
 		assertEquals("during", values.get(1));
 		assertEquals("after", values.get(2));
+	}
+
+	@Test
+	void legacyAndCurrentListenersSharePhases() {
+		ResourceKey<Registry<String>> key = ResourceKey.createRegistryKey(id("shared_phases"));
+		Registry<String> registry = FabricRegistryBuilder.create(key).buildAndRegister();
+		Event<RegistryEntryAddedCallback<String>> legacy = RegistryEntryAddedCallback.event(registry);
+		Event<net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback<String>> current =
+				net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback.event(registry);
+		List<String> calls = new ArrayList<>();
+
+		current.register((rawId, id, entry) -> calls.add("first"));
+		legacy.register((rawId, id, entry) -> calls.add("second"));
+		current.register((rawId, id, entry) -> calls.add("third"));
+		legacy.register(id("early"), (rawId, id, entry) -> calls.add("early"));
+		legacy.addPhaseOrdering(id("early"), Event.DEFAULT_PHASE);
+
+		Registry.register(registry, id("entry"), "entry");
+
+		assertSame(legacy, RegistryEntryAddedCallback.event(registry));
+		assertEquals(List.of("early", "first", "second", "third"), calls);
 	}
 
 	private static Identifier id(String path) {
