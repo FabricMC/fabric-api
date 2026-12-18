@@ -5,7 +5,8 @@ plugins {
 fabricApiModule {
 	moduleDependencies(
 		'fabric-api-base',
-		'fabric-networking-api-v1'
+		'fabric-networking-api-v1',
+		'fabric-registry-api-v1'
 	)
 
 	testDependencies(

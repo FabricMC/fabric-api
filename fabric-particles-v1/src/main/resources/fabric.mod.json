@@ -19,7 +19,7 @@
   "depends": {
     "fabricloader": ">=0.20.0",
     "fabric-networking-api-v1": "*",
-    "fabric-registry-api-v1": "*"
+    "fabric-registry-sync-v0": "*"
   },
   "entrypoints": {
     "main": [

@@ -114,7 +114,7 @@ def addClientOutputDependency = { String projectPath ->
 dependencies {
 	testmodClientImplementation files(clientOutputs)
 
-	// Test Registry API in isolation. GameTest also pulls in Registry Sync and Networking.
+	// Test Registry API in isolation without Registry Sync or Networking.
 	if (project.name == "fabric-registry-api-v1") {
 		return
 	}
