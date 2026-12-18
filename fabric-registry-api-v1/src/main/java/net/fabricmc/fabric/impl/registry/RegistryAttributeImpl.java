@@ -54,14 +54,17 @@ public final class RegistryAttributeImpl implements RegistryAttributeHolder {
 	}
 
 	boolean requiresSync() {
-		return attributes.contains(RegistryAttribute.MODDED)
-				&& (attributes.contains(RegistryAttribute.SYNCED) || attributes.contains(RegistryAttribute.SAVE_DATA_VALIDATED));
+		return attributes.contains(RegistryAttribute.MODDED) && attributes.contains(RegistryAttribute.SYNCED);
 	}
 
 	@Override
 	public RegistryAttributeHolder addAttribute(RegistryAttribute attribute) {
 		if (clientRegistry && !ALLOWED_CLIENT_ATTRIBUTES.contains(attribute)) {
 			throw new IllegalArgumentException("Attribute " + attribute + " is not supported for client registries");
+		}
+
+		if (attribute == RegistryAttribute.SAVE_DATA_VALIDATED && !FabricRegistryApiInit.isSyncLoaded()) {
+			throw new IllegalStateException("Save validation for " + key.identifier() + " requires Fabric Registry Sync");
 		}
 
 		boolean added = attributes.add(attribute);

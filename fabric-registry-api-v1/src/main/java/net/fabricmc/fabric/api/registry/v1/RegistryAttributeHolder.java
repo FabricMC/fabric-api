@@ -49,7 +49,8 @@ public interface RegistryAttributeHolder {
 	/// @param attribute the [RegistryAttribute] to add to the registry
 	/// @return this holder
 	/// @throws IllegalArgumentException if an attribute other than [RegistryAttribute#MODDED] is added to a client registry
-	/// @throws IllegalStateException if a frozen built-in registry would require Fabric Registry Sync and it is unavailable
+	/// @throws IllegalStateException if Fabric Registry Sync is unavailable and the attribute requests save validation
+	/// or would require a frozen built-in registry to be synced
 	RegistryAttributeHolder addAttribute(RegistryAttribute attribute);
 
 	/// Check whether the registry has a [RegistryAttribute].

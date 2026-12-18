@@ -40,6 +40,13 @@ import net.fabricmc.loader.api.FabricLoader;
 
 public class StandaloneRegistryTest {
 	@Test
+	void rejectDynamicRegistrySaveValidation() {
+		RegistryAttributeHolder holder = RegistryAttributeHolder.get(Registries.DAMAGE_TYPE);
+		assertThrows(IllegalStateException.class, () -> holder.addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED));
+		assertFalse(holder.hasAttribute(RegistryAttribute.SAVE_DATA_VALIDATED));
+	}
+
+	@Test
 	void freezeWithoutRegistrySync() {
 		assertFalse(FabricLoader.getInstance().isModLoaded("fabric-registry-sync-v0"));
 		assertFalse(FabricLoader.getInstance().isModLoaded("fabric-networking-api-v1"));

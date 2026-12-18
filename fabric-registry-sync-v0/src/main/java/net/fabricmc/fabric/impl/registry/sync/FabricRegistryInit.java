@@ -16,10 +16,14 @@
 
 package net.fabricmc.fabric.impl.registry.sync;
 
+import net.minecraft.core.registries.Registries;
+
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttribute;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder;
 import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
 
 public class FabricRegistryInit implements ModInitializer {
@@ -34,5 +38,20 @@ public class FabricRegistryInit implements ModInitializer {
 		ServerConfigurationNetworking.registerGlobalReceiver(SyncCompletePayload.ID, (payload, context) -> {
 			context.packetListener().completeTask(RegistrySyncManager.SyncConfigurationTask.KEY);
 		});
+
+		RegistryAttributeHolder.get(Registries.FLUID).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.MOB_EFFECT).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.BLOCK).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.ENTITY_TYPE).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.ITEM).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.POTION).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.BLOCK_ENTITY_TYPE).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.ATTRIBUTE).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.VILLAGER_TYPE).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.VILLAGER_PROFESSION).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.DATA_COMPONENT_TYPE).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.MAP_DECORATION_TYPE).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.BIOME).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
+		RegistryAttributeHolder.get(Registries.ENCHANTMENT).addAttribute(RegistryAttribute.SAVE_DATA_VALIDATED);
 	}
 }
