@@ -16,6 +16,7 @@
 
 package net.fabricmc.fabric.test.base;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CyclicBarrier;
@@ -51,9 +53,9 @@ public class EventUnrolledModesTest {
 	private static final Random RNG = new Random(0xFAB1C);
 
 	/**
-	 * Every count up to 20, and the ones around the limit of unrolled invokers.
+	 * Every count up to 20, larger ones that are split into chunk methods, and the ones around the limit of unrolled invokers.
 	 */
-	private static final int[] COUNTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 64, 127, 128, 129, 140};
+	private static final int[] COUNTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 64, 127, 128, 129, 140, 500, 1024, 1025};
 
 	public record Res(int id) { }
 
@@ -77,6 +79,22 @@ public class EventUnrolledModesTest {
 
 	public interface ChainLong {
 		long run(List<String> log, int a, double b, long v);
+	}
+
+	public interface IntCb {
+		int run(List<String> log, long b, double c);
+	}
+
+	public interface LongCb {
+		long run(List<String> log, int a);
+	}
+
+	public interface FloatCb {
+		float run(List<String> log, int a);
+	}
+
+	public interface DoubleCb {
+		double run(List<String> log, int a);
 	}
 
 	public interface ChainAmbiguous {
@@ -187,7 +205,7 @@ public class EventUnrolledModesTest {
 
 			return PASS;
 		};
-		fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, EventFactory.invokerUntil(RefCb.class, PASS, ExceptionHandling.PROPAGATE)), reference,
+		fuzz(RefCb.class, () -> EventFactory.createArrayBacked(RefCb.class, EventFactory.invokerUntil(RefCb.class, PASS)), reference,
 				(i, rng) -> {
 					Res result = randomRes(i, rng, PASS);
 					return (log, b, c) -> {
@@ -196,6 +214,134 @@ public class EventUnrolledModesTest {
 					};
 				},
 				(inv, log) -> inv.run(log, 5L, 1.5));
+	}
+
+	private static final int NO_INT = -1;
+	private static final long NO_LONG = Long.MIN_VALUE;
+
+	@Test
+	void shortCircuitInt() {
+		Function<IntCb[], IntCb> reference = listeners -> (log, b, c) -> {
+			for (IntCb l : listeners) {
+				int result = l.run(log, b, c);
+				if (result != NO_INT) return result;
+			}
+
+			return NO_INT;
+		};
+		fuzz(IntCb.class, () -> EventFactory.createArrayBacked(IntCb.class, EventFactory.invokerUntil(IntCb.class, NO_INT)), reference,
+				(i, rng) -> {
+					int result = rng.nextInt(10) < 7 ? NO_INT : i * 1000;
+					return (log, b, c) -> {
+						log.add(i + ":" + b + c);
+						return result;
+					};
+				},
+				(inv, log) -> inv.run(log, 5L, 1.5));
+	}
+
+	@Test
+	void shortCircuitLong() {
+		// Two stack slots: the result is copied with dup2.
+		Function<LongCb[], LongCb> reference = listeners -> (log, a) -> {
+			for (LongCb l : listeners) {
+				long result = l.run(log, a);
+				if (result != NO_LONG) return result;
+			}
+
+			return NO_LONG;
+		};
+		fuzz(LongCb.class, () -> EventFactory.createArrayBacked(LongCb.class, EventFactory.invokerUntil(LongCb.class, NO_LONG)), reference,
+				(i, rng) -> {
+					long result = rng.nextInt(10) < 7 ? NO_LONG : (long) i << 40;
+					return (log, a) -> {
+						log.add(i + ":" + a);
+						return result;
+					};
+				},
+				(inv, log) -> inv.run(log, 3));
+	}
+
+	@Test
+	void shortCircuitFloatAndDouble() {
+		// Compared like !=: NaN is never the pass value, 0.0 and -0.0 are equal. So a single listener is not its own invoker:
+		// for a -0.0 result with a 0.0 pass value, the pass value is returned.
+		for (float pass : new float[] {0f, -1f, Float.NaN}) {
+			Function<FloatCb[], FloatCb> reference = listeners -> (log, a) -> {
+				for (FloatCb l : listeners) {
+					float result = l.run(log, a);
+					if (result != pass) return result;
+				}
+
+				return pass;
+			};
+			fuzz(FloatCb.class, () -> EventFactory.createArrayBacked(FloatCb.class, EventFactory.invokerUntil(FloatCb.class, pass)), reference,
+					(i, rng) -> {
+						int r = rng.nextInt(10);
+						float result = r < 5 ? pass : r < 6 ? -0f : r < 7 ? Float.NaN : i + 0.5f;
+						return (log, a) -> {
+							log.add(i + ":" + a);
+							return result;
+						};
+					},
+					(inv, log) -> inv.run(log, 3), true, COUNTS);
+		}
+
+		for (double pass : new double[] {0d, -1d, Double.NaN}) {
+			Function<DoubleCb[], DoubleCb> reference = listeners -> (log, a) -> {
+				for (DoubleCb l : listeners) {
+					double result = l.run(log, a);
+					if (result != pass) return result;
+				}
+
+				return pass;
+			};
+			fuzz(DoubleCb.class, () -> EventFactory.createArrayBacked(DoubleCb.class, EventFactory.invokerUntil(DoubleCb.class, pass)), reference,
+					(i, rng) -> {
+						int r = rng.nextInt(10);
+						double result = r < 5 ? pass : r < 6 ? -0d : r < 7 ? Double.NaN : i + 0.5;
+						return (log, a) -> {
+							log.add(i + ":" + a);
+							return result;
+						};
+					},
+					(inv, log) -> inv.run(log, 3), true, COUNTS);
+		}
+	}
+
+	@Test
+	void handlingPrimitivePassValues() {
+		for (ExceptionHandling handling : HANDLING) {
+			Function<LongCb[], LongCb> reference = listeners -> (log, a) -> {
+				Exception pending = null;
+
+				for (LongCb l : listeners) {
+					long result;
+
+					try {
+						result = l.run(log, a);
+					} catch (Exception e) {
+						pending = collect(pending, e);
+						continue;
+					}
+
+					if (result != NO_LONG) return finish(handling, pending, result);
+				}
+
+				return finish(handling, pending, NO_LONG);
+			};
+			fuzz(LongCb.class, () -> EventFactory.createArrayBacked(LongCb.class, EventFactory.invokerUntil(LongCb.class, NO_LONG, handling)), reference,
+					(i, rng) -> {
+						long result = rng.nextInt(10) < 7 ? NO_LONG : i;
+						boolean fails = fails(rng);
+						return (log, a) -> {
+							log.add(i + ":" + a);
+							if (fails) throw new ListenerFailure(i);
+							return result;
+						};
+					},
+					(inv, log) -> inv.run(log, 3), true, CATCHING_COUNTS);
+		}
 	}
 
 	@Test
@@ -651,23 +797,33 @@ public class EventUnrolledModesTest {
 	}
 
 	@Test
-	void unrolledInvokerTooLargeForTheJitKeepsTheLoop() {
-		// 16 long parameters and exception handlers: 128 unrolled listeners would be over the 8000 bytes of bytecode the JIT compiles.
-		for (int count : new int[] {64, 128}) {
+	void largeUnrolledInvokersAreSplitIntoChunks() {
+		// 16 long parameters and exception handlers: with many listeners, a single method would be too large for the JIT to inline,
+		// or even to compile. The exceptions of listeners in different chunks still end up in one rethrown exception.
+		for (int count : new int[] {2, 64, 128}) {
 			Event<ManyParams> event = EventFactory.create(ManyParams.class, Behavior.INVOKE_ALL, ExceptionHandling.ADD_SUPPRESSED);
 
 			for (int x = 0; x < count; x++) {
 				String id = Integer.toString(x);
-				event.register((log, a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p) -> log.add(id));
+				boolean fails = x == 0 || x == count - 1;
+				event.register((log, a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p) -> {
+					log.add(id);
+					if (fails) throw new ListenerFailure(Integer.parseInt(id));
+				});
 			}
 
 			EventFactoryImpl.awaitInvokerGeneration();
-			String name = EventFactoryImpl.underlyingInvoker(event).getClass().getName();
-			assertTrue(name.contains(count == 64 ? "FabricEvent$Unrolled64" : "FabricEvent$Loop"), count + " listeners: " + name);
+			Class<?> invoker = EventFactoryImpl.underlyingInvoker(event).getClass();
+			long chunks = Arrays.stream(invoker.getDeclaredMethods()).filter(method -> method.getName().startsWith("listeners-")).count();
+			assertTrue(invoker.getName().contains("FabricEvent$Unrolled" + count), count + " listeners: " + invoker.getName());
+			assertTrue(count == 2 ? chunks == 0 : chunks > 1, count + " listeners: " + chunks + " chunks");
 
 			List<String> log = new ArrayList<>();
-			event.invoker().run(log, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+			ListenerFailure thrown = assertThrows(ListenerFailure.class, () -> event.invoker().run(log, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16));
 			assertEquals(count, log.size());
+			assertEquals("listener 0", thrown.getMessage());
+			assertEquals(1, thrown.getSuppressed().length);
+			assertEquals("listener " + (count - 1), thrown.getSuppressed()[0].getMessage());
 		}
 	}
 
@@ -686,9 +842,18 @@ public class EventUnrolledModesTest {
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(BoolCb.class));
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(BoolCb.class, Behavior.FIRST_NON_NULL));
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(RefCb.class, Behavior.STOP_ON_FALSE));
-		// Pass value of the wrong type, or a primitive result that cannot be compared by identity.
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(RefCb.class, "not a Res", ExceptionHandling.PROPAGATE));
-		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(ChainLong.class, 1L, ExceptionHandling.PROPAGATE));
+		// A primitive pass value of another type than the result.
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(IntCb.class, 1L));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(LongCb.class, 1));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(DoubleCb.class, 1f));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(IntCb.class, null));
+		// invokerUntil for boolean results only works with a Boolean pass value, and warns to use STOP_ON_FALSE or STOP_ON_TRUE.
+		assertDoesNotThrow(() -> EventFactory.invokerUntil(BoolCb.class, true));
+		assertDoesNotThrow(() -> EventFactory.invokerUntil(BoolCb.class, Boolean.FALSE, ExceptionHandling.SUPPRESS));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(BoolCb.class, null));
+		// Pass value of the wrong type, or a result that has no pass value.
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(RefCb.class, "not a Res"));
+		assertThrows(IllegalArgumentException.class, () -> EventFactory.invokerUntil(VoidCb.class, 1));
 		// CHAIN needs exactly one parameter of the return type, which receives the previous result.
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(ChainAmbiguous.class, Behavior.CHAIN));
 		assertThrows(IllegalArgumentException.class, () -> EventFactory.create(ChainNoParameter.class, Behavior.CHAIN));
