@@ -101,18 +101,6 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Listenable
 				}
 			}
 		);
-		// aliasing: check that no new entries use the id of an alias
-		fabric_addObjectEvent.register((rawId, id, object) -> {
-			if (aliases.containsKey(id)) {
-				throw new IllegalArgumentException(
-						"Tried registering %s to registry %s, but it is already an alias (for %s)".formatted(
-								id,
-								this.key,
-								aliases.get(id)
-						)
-				);
-			}
-		});
 	}
 
 	@Unique
@@ -138,6 +126,19 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Listenable
 
 		FABRIC_LOGGER.debug("Registry {} has been marked as modded, holder {} was changed", key().identifier(), resourceKey.identifier());
 		holder.addAttribute(RegistryAttribute.MODDED);
+	}
+
+	@Inject(method = "register", at = @At("HEAD"))
+	private void checkAlias(ResourceKey<T> key, T entry, RegistrationInfo registrationInfo, CallbackInfoReturnable<Holder.Reference<T>> info) {
+		Identifier id = key.identifier();
+		Identifier target = aliases.get(id);
+
+		if (target != null) {
+			validateWrite();
+			throw new IllegalArgumentException(
+					"Tried registering %s to registry %s, but it is already an alias (for %s)".formatted(id, this.key, target)
+			);
+		}
 	}
 
 	@Inject(method = "register", at = @At("RETURN"))

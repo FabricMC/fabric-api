@@ -26,7 +26,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Registry;
@@ -36,7 +35,7 @@ import net.minecraft.server.Bootstrap;
 
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 
-public class RegistryAliasTest {
+public class RegistryAliasUnitTest {
 	private static final Identifier OBSOLETE_ID = id("obsolete");
 	private static final Identifier NEW_ID = id("new");
 	private static final Identifier OTHER = id("other");
@@ -56,7 +55,7 @@ public class RegistryAliasTest {
 	@BeforeEach
 	void beforeEach() {
 		testRegistryKey = ResourceKey.createRegistryKey(id(UUID.randomUUID().toString()));
-		testRegistry = Mockito.spy(FabricRegistryBuilder.create(testRegistryKey).buildAndRegister());
+		testRegistry = FabricRegistryBuilder.create(testRegistryKey).buildAndRegister();
 
 		Registry.register(testRegistry, NEW_ID, "entry");
 		Registry.register(testRegistry, OTHER, "other");
@@ -99,5 +98,6 @@ public class RegistryAliasTest {
 	@Test
 	void forbidOverridingAliasWithEntry() {
 		assertThrows(IllegalArgumentException.class, () -> Registry.register(testRegistry, OBSOLETE_ID, "obsolete"));
+		assertFalse(testRegistry.keySet().contains(OBSOLETE_ID));
 	}
 }
