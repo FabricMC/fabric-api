@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "net.fabricmc.fabric.mixin.registry",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BootstrapMixin",
+    "BuiltInRegistriesMixin",
+    "MainMixin",
+    "MappedRegistryMixin",
+    "RegistryDataLoaderMixin",
+    "RegistryMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

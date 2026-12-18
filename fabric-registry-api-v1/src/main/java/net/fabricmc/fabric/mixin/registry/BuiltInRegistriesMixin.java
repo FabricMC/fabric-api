@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package net.fabricmc.fabric.mixin.registry.sync;
+package net.fabricmc.fabric.mixin.registry;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -25,6 +25,8 @@ import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.BuiltinRegistryBuilder;
+
+import net.fabricmc.fabric.impl.registry.FabricRegistryApiInit;
 
 @Mixin(BuiltInRegistries.class)
 class BuiltInRegistriesMixin {
@@ -41,6 +43,7 @@ class BuiltInRegistriesMixin {
 				((MappedRegistry<?>) registry).bindAllTagsToEmpty();
 			}
 		} else {
+			FabricRegistryApiInit.validateSyncSupport();
 			builder.freeze();
 			BuiltinRegistryBuilder.validate(builder.registry);
 		}

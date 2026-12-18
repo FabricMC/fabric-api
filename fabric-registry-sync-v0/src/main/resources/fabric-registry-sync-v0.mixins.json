@@ -4,18 +4,14 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "BlocksMixin",
-    "BootstrapMixin",
-    "BuiltInRegistriesMixin",
     "FluidsMixin",
     "IdMapperMixin",
     "ItemsMixin",
-    "MainMixin",
     "MappedRegistryAccessor",
     "MappedRegistryMixin",
     "MinecraftServerMixin",
     "RegistriesDatapackGeneratorMixin",
     "RegistriesMixin",
-    "RegistryDataLoaderMixin",
     "RegistryMixin",
     "RegistryPatchGeneratorMixin",
     "RegistrySynchronizationMixin",
@@ -28,5 +24,5 @@
   },
   "overwrites": {
     "requireAnnotations": true
-	}
+  }
 }

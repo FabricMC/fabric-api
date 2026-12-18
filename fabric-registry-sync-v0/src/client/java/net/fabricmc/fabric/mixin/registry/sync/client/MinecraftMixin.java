@@ -26,13 +26,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.main.GameConfig;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.CreativeModeTabs;
 
 import net.fabricmc.fabric.impl.registry.sync.RemapException;
 import net.fabricmc.fabric.impl.registry.sync.RemappableRegistry;
@@ -51,19 +48,6 @@ class MinecraftMixin {
 		} catch (RemapException e) {
 			LOGGER.warn("Failed to unmap Fabric registries!", e);
 		}
-	}
-
-	@Inject(method = "<init>", at = @At(value = "INVOKE", target = "Ljava/lang/Thread;currentThread()Ljava/lang/Thread;"))
-	private void afterModInit(CallbackInfo ci) {
-		// Freeze the registries on the client
-		LOGGER.debug("Freezing registries");
-		BuiltInRegistries.bootStrap();
-		CreativeModeTabs.validate();
-	}
-
-	@Inject(method = "<init>", at = @At("RETURN"))
-	private void afterClientSetup(GameConfig gameConfig, CallbackInfo ci) {
-		BuiltInClientRegistries.bootStrap();
 	}
 
 	@Unique
