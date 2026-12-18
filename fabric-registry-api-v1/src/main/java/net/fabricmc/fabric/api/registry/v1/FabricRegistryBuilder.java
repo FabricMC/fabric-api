@@ -43,7 +43,7 @@ import net.minecraft.resources.ResourceKey;
 ///         .buildAndRegister();
 /// ```
 ///
-/// With Fabric Registry Sync, place tags for a custom registry under
+/// For registries outside the `minecraft` namespace, place tags under
 /// `data/<tag namespace>/tags/<registry namespace>/<registry path>/`.
 /// For the registry above, use `data/<tag namespace>/tags/modid/custom_registry/`.
 ///
