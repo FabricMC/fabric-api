@@ -21,8 +21,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import com.mojang.serialization.Lifecycle;
-import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Final;
@@ -32,7 +30,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.core.Holder;
@@ -49,7 +46,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.registry.v1.FabricRegistry;
 import net.fabricmc.fabric.api.registry.v1.RegistryAttribute;
 import net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder;
-import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.FabricRegistryApiInit;
 import net.fabricmc.fabric.impl.registry.ListenableRegistry;
 
@@ -62,9 +59,6 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Listenable
 
 	@Shadow
 	@Final
-	private Reference2IntMap<T> toId;
-	@Shadow
-	@Final
 	private Map<Identifier, Holder.Reference<T>> byLocation;
 
 	@Shadow
@@ -74,7 +68,11 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Listenable
 	private static final Logger FABRIC_LOGGER = LoggerFactory.getLogger(MappedRegistryMixin.class);
 
 	@Unique
-	private Event<RegistryEntryAddedCallback<T>> fabric_addObjectEvent;
+	private final Event<RegistryEvents.EntryAdded<T>> fabric_addObjectEvent = EventFactory.createArrayBacked(RegistryEvents.EntryAdded.class, callbacks -> entry -> {
+		for (RegistryEvents.EntryAdded<T> callback : callbacks) {
+			callback.onEntryAdded(entry);
+		}
+	});
 
 	@Unique
 	// invariant: the sets of keys and values are disjoint (every alias points to a 'deepest' non-alias ID)
@@ -88,19 +86,8 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Listenable
 	protected abstract void validateWrite();
 
 	@Override
-	public Event<RegistryEntryAddedCallback<T>> fabric_getAddObjectEvent() {
+	public Event<RegistryEvents.EntryAdded<T>> fabric_getAddObjectEvent() {
 		return fabric_addObjectEvent;
-	}
-
-	@Inject(method = "<init>(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;Z)V", at = @At("RETURN"))
-	private void init(ResourceKey<?> key, Lifecycle lifecycle, boolean intrusive, CallbackInfo ci) {
-		fabric_addObjectEvent = EventFactory.createArrayBacked(RegistryEntryAddedCallback.class,
-			(callbacks) -> (rawId, id, object) -> {
-				for (RegistryEntryAddedCallback<T> callback : callbacks) {
-					callback.onEntryAdded(rawId, id, object);
-				}
-			}
-		);
 	}
 
 	@Unique
@@ -146,9 +133,9 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Listenable
 		// We need to restore the 1.19 behavior of binding the value to references immediately.
 		// Unfrozen registries cannot be interacted with otherwise, because the references would throw when
 		// trying to access their values.
-		info.getReturnValue().bindValue(entry);
-
-		fabric_addObjectEvent.invoker().onEntryAdded(toId.getInt(entry), key.identifier(), entry);
+		Holder.Reference<T> reference = info.getReturnValue();
+		reference.bindValue(entry);
+		fabric_addObjectEvent.invoker().onEntryAdded(reference);
 		onChange(key);
 	}
 

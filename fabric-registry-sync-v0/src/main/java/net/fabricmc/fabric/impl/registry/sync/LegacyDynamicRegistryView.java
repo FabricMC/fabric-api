@@ -45,6 +45,6 @@ public record LegacyDynamicRegistryView(net.fabricmc.fabric.api.registry.v1.Dyna
 
 	@Override
 	public <T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, RegistryEntryAddedCallback<T> callback) {
-		delegate.registerEntryAdded(registryRef, callback);
+		delegate.<T>getOptional(registryRef).ifPresent(registry -> RegistryEntryAddedCallback.event(registry).register(callback));
 	}
 }

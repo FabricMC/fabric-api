@@ -17,6 +17,7 @@
 package net.fabricmc.fabric.api.event.registry;
 
 import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.sync.LegacyDynamicRegistryView;
 import net.fabricmc.fabric.impl.registry.sync.LegacyRegistryEvent;
 
@@ -38,20 +39,16 @@ import net.fabricmc.fabric.impl.registry.sync.LegacyRegistryEvent;
  * @see DynamicRegistryView
  * @see net.minecraft.server.RegistryLayer
  *
- * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.DynamicRegistrySetupCallback} instead.
+ * @deprecated Use {@link RegistryEvents#DYNAMIC_REGISTRY_SETUP} instead.
  */
 @Deprecated
 @FunctionalInterface
-public interface DynamicRegistrySetupCallback extends net.fabricmc.fabric.api.registry.v1.DynamicRegistrySetupCallback {
+public interface DynamicRegistrySetupCallback {
 	void onRegistrySetup(DynamicRegistryView registryView);
 
-	@Override
-	default void onRegistrySetup(net.fabricmc.fabric.api.registry.v1.DynamicRegistryView registryView) {
-		onRegistrySetup(new LegacyDynamicRegistryView(registryView));
-	}
-
 	Event<DynamicRegistrySetupCallback> EVENT = new LegacyRegistryEvent<>(
-			net.fabricmc.fabric.api.registry.v1.DynamicRegistrySetupCallback.EVENT,
+			RegistryEvents.DYNAMIC_REGISTRY_SETUP,
+			listener -> view -> listener.onRegistrySetup(new LegacyDynamicRegistryView(view)),
 			invoker -> invoker::onRegistrySetup
 	);
 }

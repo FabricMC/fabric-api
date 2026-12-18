@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.sync.trackers.StateIdTracker;
 
 @Mixin(Blocks.class)
@@ -34,8 +34,8 @@ class BlocksMixin {
 	@Inject(method = "<clinit>", at = @At("TAIL"))
 	private static void initStateTracking(CallbackInfo ci) {
 		// Ensure that any blocks added after this point have their shape cache initialized.
-		RegistryEntryAddedCallback.event(BuiltInRegistries.BLOCK).register((rawId, id, block) -> {
-			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+		RegistryEvents.entryAdded(BuiltInRegistries.BLOCK).register(entry -> {
+			for (BlockState state : entry.value().getStateDefinition().getPossibleStates()) {
 				state.initCache();
 			}
 		});

@@ -39,7 +39,7 @@ import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.RegistryLoadTask;
 import net.minecraft.resources.ResourceKey;
 
-import net.fabricmc.fabric.api.registry.v1.DynamicRegistrySetupCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.DynamicRegistryViewImpl;
 
 @Mixin(RegistryDataLoader.class)
@@ -70,7 +70,7 @@ class RegistryDataLoaderMixin {
 				registries.put(entry.registry.key(), entry.registry);
 			}
 
-			DynamicRegistrySetupCallback.EVENT.invoker().onRegistrySetup(new DynamicRegistryViewImpl(registries));
+			RegistryEvents.DYNAMIC_REGISTRY_SETUP.invoker().onRegistrySetup(new DynamicRegistryViewImpl(registries));
 		}
 
 		return original.call(contextRegistries, loadTasks);

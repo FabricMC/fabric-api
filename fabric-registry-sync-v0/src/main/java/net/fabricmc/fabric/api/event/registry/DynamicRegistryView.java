@@ -68,9 +68,4 @@ public interface DynamicRegistryView extends net.fabricmc.fabric.api.registry.v1
 	 * @param callback the callback of the event
 	 */
 	<T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, RegistryEntryAddedCallback<T> callback);
-
-	@Override
-	default <T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback<T> callback) {
-		registerEntryAdded(registryRef, callback::onEntryAdded);
-	}
 }

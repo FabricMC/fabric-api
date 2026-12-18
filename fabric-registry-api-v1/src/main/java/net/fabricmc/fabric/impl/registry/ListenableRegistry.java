@@ -19,10 +19,10 @@ package net.fabricmc.fabric.impl.registry;
 import net.minecraft.core.Registry;
 
 import net.fabricmc.fabric.api.event.Event;
-import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 
 public interface ListenableRegistry<T> {
-	Event<RegistryEntryAddedCallback<T>> fabric_getAddObjectEvent();
+	Event<RegistryEvents.EntryAdded<T>> fabric_getAddObjectEvent();
 
 	@SuppressWarnings("unchecked")
 	static <T> ListenableRegistry<T> get(Registry<T> registry) {

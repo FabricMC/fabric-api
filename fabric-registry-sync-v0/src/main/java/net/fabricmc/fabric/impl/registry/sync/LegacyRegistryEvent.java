@@ -22,12 +22,14 @@ import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.event.Event;
 
-public final class LegacyRegistryEvent<T, L extends T> extends Event<L> {
+public final class LegacyRegistryEvent<T, L> extends Event<L> {
 	private final Event<T> delegate;
+	private final Function<L, T> adaptListener;
 	private final Function<T, L> adaptInvoker;
 
-	public LegacyRegistryEvent(Event<T> delegate, Function<T, L> adaptInvoker) {
+	public LegacyRegistryEvent(Event<T> delegate, Function<L, T> adaptListener, Function<T, L> adaptInvoker) {
 		this.delegate = delegate;
+		this.adaptListener = adaptListener;
 		this.adaptInvoker = adaptInvoker;
 	}
 
@@ -38,12 +40,12 @@ public final class LegacyRegistryEvent<T, L extends T> extends Event<L> {
 
 	@Override
 	public void register(L listener) {
-		delegate.register(listener);
+		delegate.register(adaptListener.apply(listener));
 	}
 
 	@Override
 	public void register(Identifier phase, L listener) {
-		delegate.register(phase, listener);
+		delegate.register(phase, adaptListener.apply(listener));
 	}
 
 	@Override

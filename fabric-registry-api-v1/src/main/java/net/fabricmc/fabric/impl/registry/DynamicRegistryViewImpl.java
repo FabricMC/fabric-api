@@ -25,7 +25,6 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 
 import net.fabricmc.fabric.api.registry.v1.DynamicRegistryView;
-import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
 
 public final class DynamicRegistryViewImpl implements DynamicRegistryView {
 	private final Map<ResourceKey<? extends Registry<?>>, Registry<?>> registries;
@@ -66,15 +65,5 @@ public final class DynamicRegistryViewImpl implements DynamicRegistryView {
 	@SuppressWarnings("unchecked")
 	public <T> Optional<Registry<T>> getOptional(ResourceKey<? extends Registry<? extends T>> registryRef) {
 		return Optional.ofNullable((Registry<T>) this.registries.get(registryRef));
-	}
-
-	@Override
-	@SuppressWarnings("unchecked")
-	public <T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, RegistryEntryAddedCallback<T> callback) {
-		Registry<T> registry = (Registry<T>) this.registries.get(registryRef);
-
-		if (registry != null) {
-			RegistryEntryAddedCallback.event(registry).register(callback);
-		}
 	}
 }

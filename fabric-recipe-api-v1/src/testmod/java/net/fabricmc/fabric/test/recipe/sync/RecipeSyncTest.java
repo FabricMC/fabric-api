@@ -20,12 +20,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
-import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 
 public class RecipeSyncTest implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		// Shouldn't be done in normal mod! Purely for testing
-		RegistryEntryAddedCallback.allEntries(BuiltInRegistries.RECIPE_SERIALIZER, ref -> RecipeSynchronization.synchronizeRecipeSerializer(ref.value()));
+		RegistryEvents.onEachEntry(BuiltInRegistries.RECIPE_SERIALIZER, entry -> RecipeSynchronization.synchronizeRecipeSerializer(entry.value()));
 	}
 }

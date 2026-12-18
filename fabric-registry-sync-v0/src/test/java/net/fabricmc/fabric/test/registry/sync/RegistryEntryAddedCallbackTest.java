@@ -45,6 +45,7 @@ import net.minecraft.server.Bootstrap;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 
 @SuppressWarnings("deprecation")
 public class RegistryEntryAddedCallbackTest {
@@ -72,7 +73,7 @@ public class RegistryEntryAddedCallbackTest {
 				.buildAndRegister();
 
 		Registry.register(testRegistry, id("before"), "before");
-		RegistryEntryAddedCallback.allEntries(testRegistry, mockConsumer);
+		RegistryEvents.onEachEntry(testRegistry, mockConsumer::accept);
 
 		// Test that the callback can register new entries.
 		RegistryEntryAddedCallback.allEntries(testRegistry, s -> {
@@ -90,28 +91,34 @@ public class RegistryEntryAddedCallbackTest {
 				.map(Holder.Reference::value)
 				.toList();
 
-		assertEquals(3, values.size());
-		assertEquals("before", values.getFirst());
-		assertEquals("during", values.get(1));
-		assertEquals("after", values.get(2));
+		assertEquals(List.of("before", "during", "after"), values);
 	}
 
 	@Test
 	void legacyAndCurrentListenersSharePhases() {
 		ResourceKey<Registry<String>> key = ResourceKey.createRegistryKey(id("shared_phases"));
 		Registry<String> registry = FabricRegistryBuilder.create(key).buildAndRegister();
+		Registry.register(registry, id("existing"), "existing");
 		Event<RegistryEntryAddedCallback<String>> legacy = RegistryEntryAddedCallback.event(registry);
-		Event<net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback<String>> current =
-				net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback.event(registry);
+		Event<RegistryEvents.EntryAdded<String>> current = RegistryEvents.entryAdded(registry);
 		List<String> calls = new ArrayList<>();
+		Identifier entryId = id("entry");
 
-		current.register((rawId, id, entry) -> calls.add("first"));
-		legacy.register((rawId, id, entry) -> calls.add("second"));
-		current.register((rawId, id, entry) -> calls.add("third"));
+		current.register(entry -> {
+			assertSame(registry.get(entryId).orElseThrow(), entry);
+			calls.add("first");
+		});
+		legacy.register((rawId, id, entry) -> {
+			assertEquals(1, rawId);
+			assertEquals(entryId, id);
+			assertEquals("value", entry);
+			calls.add("second");
+		});
+		current.register(entry -> calls.add("third"));
 		legacy.register(id("early"), (rawId, id, entry) -> calls.add("early"));
 		legacy.addPhaseOrdering(id("early"), Event.DEFAULT_PHASE);
 
-		Registry.register(registry, id("entry"), "entry");
+		Registry.register(registry, entryId, "value");
 
 		assertSame(legacy, RegistryEntryAddedCallback.event(registry));
 		assertEquals(List.of("early", "first", "second", "third"), calls);

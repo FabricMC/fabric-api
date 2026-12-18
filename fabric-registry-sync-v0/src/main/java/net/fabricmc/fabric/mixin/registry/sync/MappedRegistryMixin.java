@@ -52,8 +52,9 @@ import net.minecraft.resources.ResourceKey;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
+import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.event.registry.RegistryIdRemapCallback;
-import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.sync.LegacyRegistryEvent;
 import net.fabricmc.fabric.impl.registry.sync.ListenableRegistry;
 import net.fabricmc.fabric.impl.registry.sync.RemapException;
@@ -76,9 +77,6 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 	private Map<ResourceKey<T>, Holder.Reference<T>> byKey;
 
 	@Shadow
-	public abstract @Nullable T getValue(@Nullable Identifier id);
-
-	@Shadow
 	public abstract ResourceKey<? extends Registry<T>> key();
 
 	@Unique
@@ -86,7 +84,7 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 
 	@Unique
 	@SuppressWarnings("deprecation")
-	private @Nullable Event<net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback<T>> fabric_legacyAddObjectEvent;
+	private @Nullable Event<RegistryEntryAddedCallback<T>> fabric_legacyAddObjectEvent;
 
 	@Unique
 	private Event<RegistryIdRemapCallback<T>> fabric_postRemapEvent;
@@ -101,9 +99,13 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 
 	@Override
 	@SuppressWarnings("deprecation")
-	public synchronized Event<net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback<T>> fabric_getLegacyAddObjectEvent() {
+	public synchronized Event<RegistryEntryAddedCallback<T>> fabric_getLegacyAddObjectEvent() {
 		if (fabric_legacyAddObjectEvent == null) {
-			fabric_legacyAddObjectEvent = new LegacyRegistryEvent<>(RegistryEntryAddedCallback.event(this), invoker -> invoker::onEntryAdded);
+			fabric_legacyAddObjectEvent = new LegacyRegistryEvent<>(
+					RegistryEvents.entryAdded(this),
+					listener -> entry -> listener.onEntryAdded(getId(entry.value()), entry.key().identifier(), entry.value()),
+					invoker -> (rawId, id, object) -> invoker.onEntryAdded(get(id).orElseThrow())
+			);
 		}
 
 		return fabric_legacyAddObjectEvent;
@@ -315,7 +317,7 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 			remap(fabric_prevIndexedEntries, RemapMode.AUTHORITATIVE);
 
 			for (Identifier id : addedIds) {
-				RegistryEntryAddedCallback.event(this).invoker().onEntryAdded(toId.getInt(byLocation.get(id)), id, getValue(id));
+				RegistryEvents.entryAdded(this).invoker().onEntryAdded(byLocation.get(id));
 			}
 
 			fabric_prevIndexedEntries = null;

@@ -19,12 +19,10 @@ package net.fabricmc.fabric.impl.menu;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.BiConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -40,7 +38,7 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 
 public final class Networking implements ModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("fabric-menu-api-v1/server");
@@ -84,21 +82,10 @@ public final class Networking implements ModInitializer {
 	public void onInitialize() {
 		PayloadTypeRegistry.clientboundPlay().register(OpenScreenPayload.ID, OpenScreenPayload.CODEC);
 
-		forEachEntry(BuiltInRegistries.MENU, (type, id) -> {
-			if (type instanceof ExtendedMenuType<?, ?> extended) {
-				CODEC_BY_ID.put(id, extended.getStreamCodec());
+		RegistryEvents.onEachEntry(BuiltInRegistries.MENU, entry -> {
+			if (entry.value() instanceof ExtendedMenuType<?, ?> extended) {
+				CODEC_BY_ID.put(entry.key().identifier(), extended.getStreamCodec());
 			}
-		});
-	}
-
-	// Calls the consumer for each holder that has been registered or will be registered.
-	private static <T> void forEachEntry(Registry<T> registry, BiConsumer<T, Identifier> consumer) {
-		for (T type : registry) {
-			consumer.accept(type, registry.getKey(type));
-		}
-
-		RegistryEntryAddedCallback.event(registry).register((rawId, id, type) -> {
-			consumer.accept(type, id);
 		});
 	}
 

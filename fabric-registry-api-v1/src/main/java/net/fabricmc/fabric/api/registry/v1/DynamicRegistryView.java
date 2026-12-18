@@ -25,7 +25,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 
-/// A view of the registries being loaded, passed to [DynamicRegistrySetupCallback].
+/// A view of the registries being loaded, passed to [RegistryEvents#DYNAMIC_REGISTRY_SETUP].
 ///
 /// @apiNote Each registry layer has its own view. For example, the
 /// [net.minecraft.server.RegistryLayer#DIMENSIONS] layer does not include the biome registry.
@@ -45,9 +45,11 @@ public interface DynamicRegistryView {
 	/// @return the registry, or [Optional#empty()] if the registry is not currently being loaded
 	<T> Optional<Registry<T>> getOptional(ResourceKey<? extends Registry<? extends T>> registryRef);
 
-	/// Registers a [RegistryEntryAddedCallback] if the registry is present in this view.
+	/// Registers a [RegistryEvents.EntryAdded] if the registry is present in this view.
 	///
 	/// @param registryRef the resource key of the registry to register the event to
 	/// @param callback the callback of the event
-	<T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, RegistryEntryAddedCallback<T> callback);
+	default <T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, RegistryEvents.EntryAdded<T> callback) {
+		this.<T>getOptional(registryRef).ifPresent(registry -> RegistryEvents.entryAdded(registry).register(callback));
+	}
 }

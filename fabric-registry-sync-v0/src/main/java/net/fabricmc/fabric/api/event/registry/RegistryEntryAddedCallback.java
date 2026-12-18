@@ -23,6 +23,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.sync.ListenableRegistry;
 
 /**
@@ -30,11 +31,12 @@ import net.fabricmc.fabric.impl.registry.sync.ListenableRegistry;
  *
  * @param <T> the type of the entry within the registry
  *
- * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback} instead.
+ * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.RegistryEvents#entryAdded} or
+ * {@link net.fabricmc.fabric.api.registry.v1.RegistryEvents#onEachEntry} instead.
  */
 @Deprecated
 @FunctionalInterface
-public interface RegistryEntryAddedCallback<T> extends net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback<T> {
+public interface RegistryEntryAddedCallback<T> {
 	/**
 	 * Called when a new entry is added to the registry.
 	 *
@@ -42,7 +44,6 @@ public interface RegistryEntryAddedCallback<T> extends net.fabricmc.fabric.api.r
 	 * @param id the identifier of the entry
 	 * @param object the object that was added
 	 */
-	@Override
 	void onEntryAdded(int rawId, Identifier id, T object);
 
 	/**
@@ -64,6 +65,6 @@ public interface RegistryEntryAddedCallback<T> extends net.fabricmc.fabric.api.r
 	 * @param consumer the callback that accepts a {@link Holder.Reference}
 	 */
 	static <T> void allEntries(Registry<T> registry, Consumer<Holder.Reference<T>> consumer) {
-		net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback.allEntries(registry, consumer);
+		RegistryEvents.onEachEntry(registry, consumer::accept);
 	}
 }
