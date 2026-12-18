@@ -23,8 +23,11 @@ import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.event.registry.RegistryIdRemapCallback;
 
 public interface ListenableRegistry<T> {
-	Event<RegistryEntryAddedCallback<T>> fabric_getAddObjectEvent();
+	@SuppressWarnings("deprecation")
+	Event<RegistryEntryAddedCallback<T>> fabric_getLegacyAddObjectEvent();
+
 	Event<RegistryIdRemapCallback<T>> fabric_getRemapEvent();
+
 	@SuppressWarnings("unchecked")
 	static <T> ListenableRegistry<T> get(Registry<T> registry) {
 		if (!(registry instanceof ListenableRegistry)) {

@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.impl.registry.sync.trackers.StateIdTracker;
 
 @Mixin(Blocks.class)

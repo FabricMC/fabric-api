@@ -21,7 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 
-import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback;
 
 public final class BlockItemTracker implements RegistryEntryAddedCallback<Item> {
 	private BlockItemTracker() { }
