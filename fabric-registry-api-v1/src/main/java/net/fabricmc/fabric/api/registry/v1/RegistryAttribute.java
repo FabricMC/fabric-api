@@ -17,23 +17,15 @@
 package net.fabricmc.fabric.api.registry.v1;
 
 public enum RegistryAttribute {
-	/**
-	 * Registry will be synced to the client when modded. Requires Fabric Registry Sync.
-	 */
+	/// Registry will be synced to the client when modded. Requires Fabric Registry Sync.
 	SYNCED,
 
-	/**
-	 * Registry has been modded.
-	 */
+	/// Registry has been modded.
 	MODDED,
 
-	/**
-	 * Registry is optional, any connecting client will not be disconnected if the registry is not present.
-	 */
+	/// Clients may connect even if they do not have this registry.
 	OPTIONAL,
 
-	/**
-	 * Registry contents are validated to contain all entries available previously. Requires Fabric Registry Sync.
-	 */
+	/// Registry contents are validated to contain all entries available previously. Requires Fabric Registry Sync.
 	SAVE_DATA_VALIDATED
 }

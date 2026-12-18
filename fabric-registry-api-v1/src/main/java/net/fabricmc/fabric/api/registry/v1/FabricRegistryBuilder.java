@@ -21,7 +21,6 @@ import java.util.EnumSet;
 import com.mojang.serialization.Lifecycle;
 
 import net.minecraft.core.DefaultedMappedRegistry;
-import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
@@ -31,62 +30,57 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
-/**
- * Used to create custom registries, with specified registry attributes.
- *
- * <p>See the following example for creating a {@link Registry} of String objects.
- *
- * <pre>
- * {@code
- *  ResourceKey<Registry<String>> key = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("modid", "custom_registry"));
- *  Registry<String> registry = FabricRegistryBuilder.create(key)
- *          .attribute(RegistryAttribute.SYNCED)
- *          .buildAndRegister();
- * }
- * </pre>
- *
- * <p>Tags for the entries of a custom registry must be placed in
- * {@code /tags/<registry namespace>/<registry path>/}. For example, the tags for the example
- * registry above would be placed in {@code /tags/modid/registry_name/}.
- *
- * @param <T> The type stored in the Registry
- * @param <R> The registry type
- */
+/// Creates custom registries with the specified attributes.
+///
+/// This example creates a synced [Registry] of strings and requires Fabric Registry Sync.
+///
+/// ```java
+/// ResourceKey<Registry<String>> key = ResourceKey.createRegistryKey(
+///         Identifier.fromNamespaceAndPath("modid", "custom_registry")
+/// );
+/// Registry<String> registry = FabricRegistryBuilder.create(key)
+///         .attribute(RegistryAttribute.SYNCED)
+///         .buildAndRegister();
+/// ```
+///
+/// With Fabric Registry Sync, place tags for a custom registry under
+/// `data/<tag namespace>/tags/<registry namespace>/<registry path>/`.
+/// For the registry above, use `data/<tag namespace>/tags/modid/custom_registry/`.
+///
+/// @param <T> The type stored in the registry
+/// @param <R> The registry type
 public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
-	/**
-	 * Create a new {@link FabricRegistryBuilder}, the registry has the {@link RegistryAttribute#MODDED} attribute by default.
-	 *
-	 * @param registry The base registry type such as {@link net.minecraft.core.MappedRegistry} or {@link net.minecraft.core.DefaultedRegistry}
-	 * @param <T> The type stored in the Registry
-	 * @param <R> The registry type
-	 * @return An instance of FabricRegistryBuilder
-	 * @throws IllegalArgumentException if the registry key does not use {@link Registries#ROOT_REGISTRY_NAME} as its root
-	 */
+	/// Create a new [FabricRegistryBuilder].
+	/// The registry has the [RegistryAttribute#MODDED] attribute by default.
+	///
+	/// @param registry The base registry type such as [net.minecraft.core.MappedRegistry] or [net.minecraft.core.DefaultedRegistry]
+	/// @param <T> The type stored in the registry
+	/// @param <R> The registry type
+	/// @return An instance of FabricRegistryBuilder
+	/// @throws IllegalArgumentException if the registry key does not use [Registries#ROOT_REGISTRY_NAME] as its root
 	public static <T, R extends WritableRegistry<T>> FabricRegistryBuilder<T, R> from(R registry) {
 		return new FabricRegistryBuilder<>(registry);
 	}
 
-	/**
-	 * Create a new {@link FabricRegistryBuilder} using a {@link MappedRegistry}, the registry has the {@link RegistryAttribute#MODDED} attribute by default.
-	 *
-	 * @param key The registry's {@link ResourceKey}
-	 * @param <T> The type stored in the Registry
-	 * @return An instance of FabricRegistryBuilder
-	 * @throws IllegalArgumentException if the registry key does not use {@link Registries#ROOT_REGISTRY_NAME} as its root
-	 */
+	/// Create a new [FabricRegistryBuilder] using a [MappedRegistry].
+	/// The registry has the [RegistryAttribute#MODDED] attribute by default.
+	///
+	/// @param key The registry's [ResourceKey]
+	/// @param <T> The type stored in the registry
+	/// @return An instance of FabricRegistryBuilder
+	/// @throws IllegalArgumentException if the registry key does not use [Registries#ROOT_REGISTRY_NAME] as its root
 	public static <T> FabricRegistryBuilder<T, MappedRegistry<T>> create(ResourceKey<Registry<T>> key) {
 		return from(new MappedRegistry<>(key, Lifecycle.stable(), false));
 	}
 
-	/**
-	 * Create a new {@link FabricRegistryBuilder} using a {@link DefaultedRegistry}, the registry has the {@link RegistryAttribute#MODDED} attribute by default.
-	 *
-	 * @param key The registry's {@link ResourceKey}
-	 * @param defaultId The default registry id
-	 * @param <T> The type stored in the Registry
-	 * @return An instance of FabricRegistryBuilder
-	 * @throws IllegalArgumentException if the registry key does not use {@link Registries#ROOT_REGISTRY_NAME} as its root
-	 */
+	/// Create a new [FabricRegistryBuilder] using a [net.minecraft.core.DefaultedRegistry].
+	/// The registry has the [RegistryAttribute#MODDED] attribute by default.
+	///
+	/// @param key The registry's [ResourceKey]
+	/// @param defaultId The default registry ID
+	/// @param <T> The type stored in the registry
+	/// @return An instance of FabricRegistryBuilder
+	/// @throws IllegalArgumentException if the registry key does not use [Registries#ROOT_REGISTRY_NAME] as its root
 	public static <T> FabricRegistryBuilder<T, DefaultedMappedRegistry<T>> createDefaulted(ResourceKey<Registry<T>> key, Identifier defaultId) {
 		return from(new DefaultedMappedRegistry<T>(defaultId.toString(), key, Lifecycle.stable(), false));
 	}
@@ -103,21 +97,18 @@ public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 		attribute(RegistryAttribute.MODDED);
 	}
 
-	/**
-	 * Add a {@link RegistryAttribute} to the registry.
-	 *
-	 * @param attribute the {@link RegistryAttribute} to add to the registry
-	 * @return the instance of {@link FabricRegistryBuilder}
-	 */
+	/// Add a [RegistryAttribute] to the registry.
+	///
+	/// @param attribute the [RegistryAttribute] to add to the registry
+	/// @return the instance of [FabricRegistryBuilder]
 	public FabricRegistryBuilder<T, R> attribute(RegistryAttribute attribute) {
 		attributes.add(attribute);
 		return this;
 	}
 
-	/**
-	 * Applies the attributes to the registry and registers it.
-	 * @return the registry instance with the attributes applied
-	 */
+	/// Applies the attributes to the registry and registers it.
+	///
+	/// @return the registry instance with the attributes applied
 	public R buildAndRegister() {
 		final ResourceKey<?> key = registry.key();
 
