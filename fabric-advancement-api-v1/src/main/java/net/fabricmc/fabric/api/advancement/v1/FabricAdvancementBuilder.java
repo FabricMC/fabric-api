@@ -40,8 +40,8 @@ public interface FabricAdvancementBuilder {
 	/**
 	 * Returns the criteria of this builder.
 	 *
-	 * <p>The returned map is an immutable copy; use {@link #updateCriteria(Map)} to write modified
-	 * criteria back to this builder.
+	 * <p>The returned map is an immutable copy; use {@link #updateCriterion(String, Criterion)} or
+	 * {@link #updateCriteria(Map)} to write modified criteria back to this builder.
 	 *
 	 * @return the criteria, keyed by their name
 	 */
@@ -59,6 +59,17 @@ public interface FabricAdvancementBuilder {
 	 * @return this builder
 	 */
 	default Advancement.Builder updateCriteria(Map<String, Criterion<?>> criteria) {
+		throw new UnsupportedOperationException("Implemented via mixin");
+	}
+
+	/**
+	 * Updates a criterion of this builder.
+	 *
+	 * @param name      the name of the updated criterion
+	 * @param criterion the new criterion
+	 * @return this builder
+	 */
+	default Advancement.Builder updateCriterion(String name, Criterion<?> criterion) {
 		throw new UnsupportedOperationException("Implemented via mixin");
 	}
 

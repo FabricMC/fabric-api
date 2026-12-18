@@ -121,6 +121,16 @@ abstract class AdvancementBuilderMixin implements FabricAdvancementBuilder {
 	}
 
 	@Override
+	public Advancement.Builder updateCriterion(String name, Criterion<?> criterion) {
+		Objects.requireNonNull(name, "criterion name cannot be null");
+		Objects.requireNonNull(criterion, "criterion cannot be null");
+
+		mutableCriteria().put(name, criterion);
+
+		return self();
+	}
+
+	@Override
 	public Advancement.Builder removeCriterion(String name) {
 		Objects.requireNonNull(name, "criterion name cannot be null");
 

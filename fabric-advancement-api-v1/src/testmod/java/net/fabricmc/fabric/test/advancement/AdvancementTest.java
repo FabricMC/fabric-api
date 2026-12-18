@@ -25,8 +25,14 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.advancements.predicates.DamageSourcePredicate;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.predicates.entity.EntityEquipmentPredicate;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.KilledTrigger;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
@@ -124,6 +130,17 @@ public class AdvancementTest implements ModInitializer {
 
 				if (!builder.getCriteria().keySet().equals(criteria.keySet())) {
 					throw new AssertionError("updateCriteria should have set the criteria to " + criteria.keySet() + ", got " + builder.getCriteria().keySet());
+				}
+
+				// A criterion can be updated
+				Criterion<?> updateCriterion = KilledTrigger.TriggerInstance.playerKilledEntity(Optional.empty(),
+						DamageSourcePredicate.Builder.damageType().source(EntityPredicate.Builder.entity().equipment(
+								EntityEquipmentPredicate.Builder.equipment().mainhand(ItemPredicate.Builder.item().of(
+										registries.lookupOrThrow(Registries.ITEM), Items.DIAMOND_SWORD)))));
+				builder.updateCriterion("diamond_sword", updateCriterion);
+
+				if (!builder.getCriteria().get("diamond_sword").equals(updateCriterion)) {
+					throw new AssertionError("diamond_sword criterion should be updated");
 				}
 
 				// Require the new criteria without touching other configured requirements
