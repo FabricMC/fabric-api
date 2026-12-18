@@ -16,20 +16,16 @@
 
 package net.fabricmc.fabric.api.event.registry;
 
-import java.util.EnumSet;
-
-import com.mojang.serialization.Lifecycle;
-
 import net.minecraft.core.DefaultedMappedRegistry;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+
+import net.fabricmc.fabric.impl.registry.sync.RegistryAttributeImpl;
 
 /**
  * Used to create custom registries, with specified registry attributes.
@@ -51,7 +47,9 @@ import net.minecraft.resources.ResourceKey;
  *
  * @param <T> The type stored in the Registry
  * @param <R> The registry type
+ * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.FabricRegistryBuilder} instead.
  */
+@Deprecated
 public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 	/**
 	 * Create a new {@link FabricRegistryBuilder}, the registry has the {@link RegistryAttribute#MODDED} attribute by default.
@@ -63,7 +61,7 @@ public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 	 * @throws IllegalArgumentException if the registry key does not use {@link Registries#ROOT_REGISTRY_NAME} as its root
 	 */
 	public static <T, R extends WritableRegistry<T>> FabricRegistryBuilder<T, R> from(R registry) {
-		return new FabricRegistryBuilder<>(registry);
+		return new FabricRegistryBuilder<>(net.fabricmc.fabric.api.registry.v1.FabricRegistryBuilder.from(registry));
 	}
 
 	/**
@@ -75,7 +73,7 @@ public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 	 * @throws IllegalArgumentException if the registry key does not use {@link Registries#ROOT_REGISTRY_NAME} as its root
 	 */
 	public static <T> FabricRegistryBuilder<T, MappedRegistry<T>> create(ResourceKey<Registry<T>> key) {
-		return from(new MappedRegistry<>(key, Lifecycle.stable(), false));
+		return new FabricRegistryBuilder<>(net.fabricmc.fabric.api.registry.v1.FabricRegistryBuilder.create(key));
 	}
 
 	/**
@@ -88,7 +86,7 @@ public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 	 * @throws IllegalArgumentException if the registry key does not use {@link Registries#ROOT_REGISTRY_NAME} as its root
 	 */
 	public static <T> FabricRegistryBuilder<T, DefaultedMappedRegistry<T>> createDefaulted(ResourceKey<Registry<T>> key, Identifier defaultId) {
-		return from(new DefaultedMappedRegistry<T>(defaultId.toString(), key, Lifecycle.stable(), false));
+		return new FabricRegistryBuilder<>(net.fabricmc.fabric.api.registry.v1.FabricRegistryBuilder.createDefaulted(key, defaultId));
 	}
 
 	/**
@@ -118,16 +116,10 @@ public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 		return createDefaulted(ResourceKey.createRegistryKey(registryId), defaultId);
 	}
 
-	private final R registry;
-	private final EnumSet<RegistryAttribute> attributes = EnumSet.noneOf(RegistryAttribute.class);
+	private final net.fabricmc.fabric.api.registry.v1.FabricRegistryBuilder<T, R> delegate;
 
-	private FabricRegistryBuilder(R registry) {
-		if (!registry.key().registry().equals(Registries.ROOT_REGISTRY_NAME)) {
-			throw new IllegalArgumentException("Registry key must use " + Registries.ROOT_REGISTRY_NAME + " as its root: " + registry.key());
-		}
-
-		this.registry = registry;
-		attribute(RegistryAttribute.MODDED);
+	private FabricRegistryBuilder(net.fabricmc.fabric.api.registry.v1.FabricRegistryBuilder<T, R> delegate) {
+		this.delegate = delegate;
 	}
 
 	/**
@@ -137,7 +129,7 @@ public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 	 * @return the instance of {@link FabricRegistryBuilder}
 	 */
 	public FabricRegistryBuilder<T, R> attribute(RegistryAttribute attribute) {
-		attributes.add(attribute);
+		delegate.attribute(RegistryAttributeImpl.unwrap(attribute));
 		return this;
 	}
 
@@ -146,15 +138,6 @@ public final class FabricRegistryBuilder<T, R extends WritableRegistry<T>> {
 	 * @return the registry instance with the attributes applied
 	 */
 	public R buildAndRegister() {
-		final ResourceKey<?> key = registry.key();
-
-		for (RegistryAttribute attribute : attributes) {
-			RegistryAttributeHolder.get(key).addAttribute(attribute);
-		}
-
-		//noinspection unchecked
-		BuiltInRegistries.BUILDER.registry.register((ResourceKey<WritableRegistry<?>>) key, registry, RegistrationInfo.BUILT_IN);
-
-		return registry;
+		return delegate.buildAndRegister();
 	}
 }

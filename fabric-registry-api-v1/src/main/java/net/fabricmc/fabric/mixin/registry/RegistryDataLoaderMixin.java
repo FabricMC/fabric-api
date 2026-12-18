@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-package net.fabricmc.fabric.mixin.registry.sync;
+package net.fabricmc.fabric.mixin.registry;
 
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -40,8 +39,8 @@ import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.RegistryLoadTask;
 import net.minecraft.resources.ResourceKey;
 
-import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
-import net.fabricmc.fabric.impl.registry.sync.DynamicRegistryViewImpl;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
+import net.fabricmc.fabric.impl.registry.DynamicRegistryViewImpl;
 
 @Mixin(RegistryDataLoader.class)
 class RegistryDataLoaderMixin {
@@ -59,12 +58,6 @@ class RegistryDataLoaderMixin {
 		return () -> ScopedValue.where(IS_SERVER, isServer).call(supplier::get);
 	}
 
-	@ModifyArg(method = "lambda$load$0", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;thenApplyAsync(Ljava/util/function/Function;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
-	private static Function<Void, RegistryAccess.Frozen> thenApplyAsync(Function<Void, RegistryAccess.Frozen> function) {
-		final boolean isServer = IS_SERVER.get();
-		return (arg1) -> ScopedValue.where(IS_SERVER, isServer).call(() -> function.apply(arg1));
-	}
-
 	@WrapOperation(
 			method = "lambda$load$0",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/resources/RegistryDataLoader;createContext(Ljava/util/List;Ljava/util/List;)Lnet/minecraft/core/HolderGetter$Provider;")
@@ -77,7 +70,7 @@ class RegistryDataLoaderMixin {
 				registries.put(entry.registry.key(), entry.registry);
 			}
 
-			DynamicRegistrySetupCallback.EVENT.invoker().onRegistrySetup(new DynamicRegistryViewImpl(registries));
+			RegistryEvents.DYNAMIC_REGISTRY_SETUP.invoker().onRegistrySetup(new DynamicRegistryViewImpl(registries));
 		}
 
 		return original.call(contextRegistries, loadTasks);

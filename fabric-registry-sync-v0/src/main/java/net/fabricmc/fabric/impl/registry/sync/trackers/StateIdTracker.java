@@ -26,15 +26,16 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.IdMapper;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 
-import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.event.registry.RegistryIdRemapCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.sync.RemovableIdMapper;
 
-public final class StateIdTracker<T, S> implements RegistryIdRemapCallback<T>, RegistryEntryAddedCallback<T> {
+public final class StateIdTracker<T, S> implements RegistryIdRemapCallback<T>, RegistryEvents.EntryAdded<T> {
 	private static final Logger LOGGER = LoggerFactory.getLogger(StateIdTracker.class);
 	private static final Set<Identifier> TRACKED = new HashSet<>();
 
@@ -49,7 +50,7 @@ public final class StateIdTracker<T, S> implements RegistryIdRemapCallback<T>, R
 		}
 
 		StateIdTracker<T, S> tracker = new StateIdTracker<>(registry, stateList, stateGetter);
-		RegistryEntryAddedCallback.event(registry).register(tracker);
+		RegistryEvents.entryAdded(registry).register(tracker);
 		RegistryIdRemapCallback.event(registry).register(tracker);
 	}
 
@@ -62,12 +63,15 @@ public final class StateIdTracker<T, S> implements RegistryIdRemapCallback<T>, R
 	}
 
 	@Override
-	public void onEntryAdded(int rawId, Identifier id, T object) {
+	public void onEntryAdded(Holder.Reference<T> entry) {
+		T object = entry.value();
+		int rawId = registry.getId(object);
+
 		if (rawId == currentHighestId + 1) {
 			stateGetter.apply(object).forEach(stateList::add);
 			currentHighestId = rawId;
 		} else {
-			LOGGER.debug("[fabric-registry-sync] Non-sequential RegistryEntryAddedCallback for " + object.getClass().getSimpleName() + " ID tracker (at " + id + "), forcing state map recalculation...");
+			LOGGER.debug("[fabric-registry-sync] Non-sequential entry addition for {} ID tracker (at {}), forcing state map recalculation...", object.getClass().getSimpleName(), entry.key().identifier());
 			recalcStateMap();
 		}
 	}

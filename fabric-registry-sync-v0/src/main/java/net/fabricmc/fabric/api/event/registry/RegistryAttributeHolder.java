@@ -24,6 +24,8 @@ import net.minecraft.resources.ResourceKey;
 import net.fabricmc.fabric.impl.registry.sync.RegistryAttributeImpl;
 
 /// Holds the [RegistryAttribute]s associated with a registry.
+/// @deprecated Use [net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder] instead.
+@Deprecated
 @ApiStatus.NonExtendable
 public interface RegistryAttributeHolder {
 	/// Get the attribute holder for a registry key.

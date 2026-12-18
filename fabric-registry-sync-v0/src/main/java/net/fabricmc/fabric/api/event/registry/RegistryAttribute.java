@@ -16,6 +16,8 @@
 
 package net.fabricmc.fabric.api.event.registry;
 
+/// @deprecated Use [net.fabricmc.fabric.api.registry.v1.RegistryAttribute] instead.
+@Deprecated
 public enum RegistryAttribute {
 	/**
 	 * Registry will be synced to the client when modded.

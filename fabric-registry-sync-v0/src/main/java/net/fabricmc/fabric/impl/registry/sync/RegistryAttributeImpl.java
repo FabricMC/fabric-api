@@ -16,64 +16,40 @@
 
 package net.fabricmc.fabric.impl.registry.sync;
 
-import java.util.EnumSet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.jetbrains.annotations.VisibleForTesting;
-
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
 import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
-import net.fabricmc.loader.api.FabricLoader;
 
+@SuppressWarnings("deprecation")
 public final class RegistryAttributeImpl implements RegistryAttributeHolder {
-	private static final EnumSet<RegistryAttribute> ALLOWED_CLIENT_ATTRIBUTES = EnumSet.of(RegistryAttribute.MODDED);
-	private static final Identifier CLIENT_REGISTRY_ROOT = Identifier.withDefaultNamespace("client_root");
-
 	private static final Map<ResourceKey<?>, RegistryAttributeHolder> HOLDER_MAP = new ConcurrentHashMap<>();
 
 	public static RegistryAttributeHolder getHolder(ResourceKey<?> resourceKey) {
-		return HOLDER_MAP.computeIfAbsent(resourceKey, key -> {
-			boolean clientRegistry = key.registry().equals(CLIENT_REGISTRY_ROOT) || key.equals(ResourceKey.createRegistryKey(CLIENT_REGISTRY_ROOT));
-			return new RegistryAttributeImpl(clientRegistry);
-		});
+		return HOLDER_MAP.computeIfAbsent(resourceKey, RegistryAttributeImpl::new);
 	}
 
-	private final boolean clientRegistry;
-	private final EnumSet<RegistryAttribute> attributes = EnumSet.noneOf(RegistryAttribute.class);
+	public static net.fabricmc.fabric.api.registry.v1.RegistryAttribute unwrap(RegistryAttribute attribute) {
+		return net.fabricmc.fabric.api.registry.v1.RegistryAttribute.valueOf(attribute.name());
+	}
 
-	private RegistryAttributeImpl(boolean clientRegistry) {
-		this.clientRegistry = clientRegistry;
+	private final net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder delegate;
+
+	private RegistryAttributeImpl(ResourceKey<?> key) {
+		delegate = net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder.get(key);
 	}
 
 	@Override
 	public RegistryAttributeHolder addAttribute(RegistryAttribute attribute) {
-		if (clientRegistry && !ALLOWED_CLIENT_ATTRIBUTES.contains(attribute)) {
-			throw new IllegalArgumentException("Attribute " + attribute + " is not supported for client registries");
-		}
-
-		attributes.add(attribute);
+		delegate.addAttribute(unwrap(attribute));
 		return this;
-	}
-
-	@VisibleForTesting
-	public void removeAttribute(RegistryAttribute attribute) {
-		if (!FabricLoader.getInstance().isDevelopmentEnvironment()) {
-			throw new AssertionError();
-		}
-
-		attributes.remove(attribute);
 	}
 
 	@Override
 	public boolean hasAttribute(RegistryAttribute attribute) {
-		return attributes.contains(attribute);
-	}
-
-	public EnumSet<RegistryAttribute> getAttributes() {
-		return attributes;
+		return delegate.hasAttribute(unwrap(attribute));
 	}
 }
