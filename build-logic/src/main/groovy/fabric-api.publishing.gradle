@@ -1,3 +1,4 @@
+import me.modmuss50.remotesign.RemoteSignJarTask
 import net.fabricmc.fabric.impl.build.FabricApiBuildUtils
 import org.gradle.api.publish.maven.MavenPublication
 
@@ -27,7 +28,6 @@ publishing {
 
 remoteSign {
 	sign publishing.publications.mavenJava
-	sign jar
 }
 
 String archivesName = project.base.archivesName.get()
@@ -37,19 +37,29 @@ String archivesName = project.base.archivesName.get()
 	}
 }
 
-tasks.withType(PublishToMavenRepository).configureEach {
-	onlyIf {
-		def projectName = project.name
-		def projectVersion = project.version.toString()
-		def exists = FabricApiBuildUtils.publishedArtifactExists(project, projectName, projectVersion)
+if (providers.environmentVariable("MAVEN_URL").present) {
+	String moduleName = project.name
+	String moduleVersion = project.version.toString()
+	def needsPublication = objects.property(Boolean)
+	needsPublication.set(providers.provider {
+		boolean exists = FabricApiBuildUtils.publishedArtifactExists(moduleName, moduleVersion)
 
 		if (exists) {
-			logger.lifecycle("${projectName}-${projectVersion}.pom has already been published")
-		} else if (providers.environmentVariable("MAVEN_URL").present) {
-			logger.lifecycle("${projectName}-${projectVersion}.pom does not exist, publishing")
+			logger.lifecycle("${moduleName}-${moduleVersion}.pom has already been published")
+		} else {
+			logger.lifecycle("${moduleName}-${moduleVersion}.pom does not exist, publishing")
 		}
 
 		return !exists
+	})
+	needsPublication.finalizeValueOnRead()
+
+	tasks.withType(RemoteSignJarTask).configureEach {
+		onlyIf { needsPublication.get() }
+	}
+
+	tasks.withType(PublishToMavenRepository).configureEach {
+		onlyIf { needsPublication.get() }
 	}
 }
 

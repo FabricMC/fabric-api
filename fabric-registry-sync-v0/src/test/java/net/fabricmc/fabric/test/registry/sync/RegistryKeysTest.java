@@ -18,24 +18,15 @@ package net.fabricmc.fabric.test.registry.sync;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.SharedConstants;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.Bootstrap;
 
 public class RegistryKeysTest {
 	private static final ResourceKey<Registry<Object>> TEST_KEY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("registry-keys", "test"));
-
-	@BeforeAll
-	static void beforeAll() {
-		SharedConstants.tryDetectVersion();
-		Bootstrap.bootStrap();
-	}
 
 	@Test
 	void getPath() {
