@@ -33,17 +33,22 @@ import net.minecraft.resources.ResourceKey;
  * the combined registry manager, and each layer holds different registries. For example, the biome
  * registry is not loaded in the {@link net.minecraft.server.RegistryLayer#DIMENSIONS}
  * layer.
+ *
+ * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.DynamicRegistryView} instead.
  */
+@Deprecated
 @ApiStatus.NonExtendable
-public interface DynamicRegistryView {
+public interface DynamicRegistryView extends net.fabricmc.fabric.api.registry.v1.DynamicRegistryView {
 	/**
 	 * @return an {@link RegistryAccess} instance representing the registry view
 	 */
+	@Override
 	RegistryAccess asRegistryAccess();
 
 	/**
 	 * @return the stream of registries that are currently being loaded
 	 */
+	@Override
 	Stream<Registry<?>> stream();
 
 	/**
@@ -54,6 +59,7 @@ public interface DynamicRegistryView {
 	 * @param registryRef the key of the registry to get
 	 * @return the registry, or {@link Optional#empty()} if the registry is not currently being loaded
 	 */
+	@Override
 	<T> Optional<Registry<T>> getOptional(ResourceKey<? extends Registry<? extends T>> registryRef);
 
 	/**
@@ -62,4 +68,9 @@ public interface DynamicRegistryView {
 	 * @param callback the callback of the event
 	 */
 	<T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, RegistryEntryAddedCallback<T> callback);
+
+	@Override
+	default <T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, net.fabricmc.fabric.api.registry.v1.RegistryEntryAddedCallback<T> callback) {
+		registerEntryAdded(registryRef, callback::onEntryAdded);
+	}
 }

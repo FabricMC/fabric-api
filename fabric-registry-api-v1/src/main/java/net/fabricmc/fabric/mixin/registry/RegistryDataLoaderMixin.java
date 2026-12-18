@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package net.fabricmc.fabric.mixin.registry.sync;
+package net.fabricmc.fabric.mixin.registry;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -40,8 +40,8 @@ import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.RegistryLoadTask;
 import net.minecraft.resources.ResourceKey;
 
-import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
-import net.fabricmc.fabric.impl.registry.sync.DynamicRegistryViewImpl;
+import net.fabricmc.fabric.api.registry.v1.DynamicRegistrySetupCallback;
+import net.fabricmc.fabric.impl.registry.DynamicRegistryViewImpl;
 
 @Mixin(RegistryDataLoader.class)
 class RegistryDataLoaderMixin {
