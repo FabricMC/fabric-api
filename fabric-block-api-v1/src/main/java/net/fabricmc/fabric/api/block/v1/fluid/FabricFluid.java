@@ -102,14 +102,14 @@ public interface FabricFluid {
 	/**
 	 * Called when entity enters a fluid.
 	 *
-	 * @param entity entity that is entered the fluid
+	 * @param entity entity that entered the fluid
 	 */
 	default void onEntityFluidEnter(Entity entity) { }
 
 	/**
 	 * Called when entity exits a fluid.
 	 *
-	 * @param entity entity that is entered the fluid
+	 * @param entity entity that exited the fluid
 	 */
 	default void onEntityFluidExit(Entity entity) { }
 

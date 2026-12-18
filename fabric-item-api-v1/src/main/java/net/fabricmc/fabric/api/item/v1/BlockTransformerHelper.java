@@ -125,7 +125,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlock The block which can can be stripped.
+	 * @param fromBlock The block which can be stripped.
 	 * @param toBlockState A provider of the block state which results from the stripping.
 	 */
 	public static void registerStripping(Block fromBlock, BlockStateProvider toBlockState) {
@@ -158,7 +158,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlocks The blocks which can can be stripped.
+	 * @param fromBlocks The blocks which can be stripped.
 	 * @param toBlockState A provider of the block state which results from the stripping.
 	 */
 	public static void registerStripping(Block[] fromBlocks, BlockStateProvider toBlockState) {
@@ -191,7 +191,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlocks The blocks which can can be stripped.
+	 * @param fromBlocks The blocks which can be stripped.
 	 * @param toBlockState A provider of the block state which results from the stripping.
 	 */
 	public static void registerStripping(TagKey<Block> fromBlocks, BlockStateProvider toBlockState) {
@@ -257,7 +257,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlock The block state which can can be stripped.
+	 * @param fromBlock The block state which can be stripped.
 	 * @param toBlockState The block state which results from the stripping.
 	 */
 	public static void registerStripping(Block fromBlock, BlockState toBlockState) {
@@ -290,7 +290,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlocks The blocks which can can be stripped.
+	 * @param fromBlocks The blocks which can be stripped.
 	 * @param toBlockState The block state which results from the stripping.
 	 */
 	public static void registerStripping(Block[] fromBlocks, BlockState toBlockState) {
@@ -323,7 +323,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlocks The blocks which can can be stripped.
+	 * @param fromBlocks The blocks which can be stripped.
 	 * @param toBlockState The block state which results from the stripping.
 	 */
 	public static void registerStripping(TagKey<Block> fromBlocks, BlockState toBlockState) {
@@ -389,7 +389,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlock The block which can can be stripped.
+	 * @param fromBlock The block which can be stripped.
 	 * @param toBlock The block which results from the stripping.
 	 */
 	public static void registerStripping(Block fromBlock, Block toBlock) {
@@ -422,7 +422,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlocks The blocks which can can be stripped.
+	 * @param fromBlocks The blocks which can be stripped.
 	 * @param toBlock The block which results from the stripping.
 	 */
 	public static void registerStripping(Block[] fromBlocks, Block toBlock) {
@@ -455,7 +455,7 @@ public final class BlockTransformerHelper {
 	 * Registers standard block transform data for stripping with an axe, like logs into stripped logs.
 	 * <br>Specifically, copies any applicable block state properties to the result, and plays the stripping sound.
 	 * <br>Use {@link BlockTransformerHelper#registerAxe} instead to register any more complex or custom block transform data for axes.
-	 * @param fromBlocks The blocks which can can be stripped.
+	 * @param fromBlocks The blocks which can be stripped.
 	 * @param toBlock The block which results from the stripping.
 	 */
 	public static void registerStripping(TagKey<Block> fromBlocks, Block toBlock) {

@@ -61,9 +61,9 @@ public final class PlayerPickItemEvents {
 	@FunctionalInterface
 	public interface PickItemFromEntity {
 		/**
-		 * Determines the pick item stack to give to a player that is attempting to pick an item from a entity.
+		 * Determines the pick item stack to give to a player that is attempting to pick an item from an entity.
 		 *
-		 * @param player the player attempting to pick an item from a entity
+		 * @param player the player attempting to pick an item from an entity
 		 * @param entity the entity being picked from
 		 * @param requestIncludeData whether the client has requested additional data to be included in the picked item stack; unused in vanilla
 		 * @return a pick item stack to give to the player, or {@code null} if the default pick item stack should be given
