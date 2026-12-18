@@ -66,6 +66,10 @@ class ArrayBackedEvent<T> extends Event<T> {
 	 * The invoker that never changes, if the event has one. It forwards to {@link #invoker}.
 	 */
 	private final @Nullable StableInvoker<T> stable;
+	/**
+	 * Whether an upgrade is queued but hasn't started yet. Guarded by {@link #lock}.
+	 */
+	private boolean upgradeQueued;
 
 	ArrayBackedEvent(Class<? super T> type, Function<T[], T> invokerFactory) {
 		this(type, invokerFactory, null);
@@ -104,16 +108,37 @@ class ArrayBackedEvent<T> extends Event<T> {
 			this.invoker = invokerFactory.apply(current);
 		}
 
-		if (invokerFactory instanceof CombinedInvokerFactory<T> unrolled && current.length >= unrolled.minUnrolled()) {
-			scheduleUpgrade(unrolled, current);
+		if (invokerFactory instanceof CombinedInvokerFactory<T> unrolled && unrolled.unrolls(current.length)) {
+			scheduleUpgrade(unrolled);
 		}
 	}
 
-	private void scheduleUpgrade(CombinedInvokerFactory<T> unrolled, T[] snapshot) {
+	/**
+	 * {@link #update()} for callers that don't already hold the lock, i.e. {@link EventFactoryImpl#invalidate()}.
+	 */
+	void invalidate() {
+		synchronized (lock) {
+			update();
+		}
+	}
+
+	/**
+	 * Queues generating the unrolled invoker. A burst of registrations only queues it once,
+	 * and it uses whatever listeners are registered by the time it runs.
+	 */
+	private void scheduleUpgrade(CombinedInvokerFactory<T> unrolled) {
+		if (upgradeQueued) return;
+		upgradeQueued = true;
+
 		UPGRADES.execute(() -> {
+			T[] snapshot;
+
 			synchronized (lock) {
-				if (handlers != snapshot) return; // stale, a newer update has been scheduled
+				upgradeQueued = false;
+				snapshot = handlers;
 			}
+
+			if (!unrolled.unrolls(snapshot.length)) return;
 
 			T generated = unrolled.generateUnrolled(snapshot);
 			if (generated == null) return;
