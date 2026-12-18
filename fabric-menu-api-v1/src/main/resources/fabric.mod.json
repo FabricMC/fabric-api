@@ -19,7 +19,8 @@
   "depends": {
     "fabricloader": ">=0.20.0",
     "fabric-api-base": "*",
-    "fabric-networking-api-v1": "*"
+    "fabric-networking-api-v1": "*",
+    "fabric-registry-api-v1": "*"
   },
   "entrypoints": {
     "main": ["net.fabricmc.fabric.impl.menu.Networking"],
