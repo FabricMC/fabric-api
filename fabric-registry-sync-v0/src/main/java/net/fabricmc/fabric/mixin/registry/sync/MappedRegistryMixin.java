@@ -72,11 +72,6 @@ import net.fabricmc.fabric.impl.registry.sync.RemappableRegistry;
 
 @Mixin(MappedRegistry.class)
 abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, RemappableRegistry, ListenableRegistry<T>, FabricRegistry {
-	// Namespaces used by the vanilla game. "brigadier" is used by command argument type registry.
-	// While Realms use "realms" namespace, it is irrelevant for Registry Sync.
-	@Unique
-	private static final Set<String> VANILLA_NAMESPACES = Set.of("minecraft", "brigadier");
-
 	@Shadow
 	@Final
 	private ObjectList<Holder.Reference<T>> byId;
@@ -171,7 +166,7 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 
 	@Unique
 	private void onChange(ResourceKey<T> resourceKey) {
-		if (RegistrySyncManager.postBootstrap || !VANILLA_NAMESPACES.contains(resourceKey.identifier().getNamespace())) {
+		if (RegistrySyncManager.postBootstrap || !resourceKey.identifier().getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) {
 			RegistryAttributeHolder holder = RegistryAttributeHolder.get(key());
 
 			if (!holder.hasAttribute(RegistryAttribute.MODDED)) {
