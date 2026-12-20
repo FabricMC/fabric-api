@@ -16,21 +16,18 @@
 
 package net.fabricmc.fabric.test.resource.conditions;
 
+import java.util.List;
+
 import com.mojang.serialization.JsonOps;
-import org.junit.jupiter.api.BeforeAll;
+import com.mojang.serialization.Lifecycle;
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.Bootstrap;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
@@ -39,12 +36,20 @@ public class ResourceConditionsUnitTest {
 	private static final String TESTMOD_ID = "fabric-resource-conditions-api-v1-testmod";
 	private static final String API_MOD_ID = "fabric-resource-conditions-api-v1";
 	private static final String UNKNOWN_MOD_ID = "fabric-tiny-potato-api-v1";
+	private static final ResourceKey<Registry<String>> REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(TESTMOD_ID, "test_registry"));
+	private static final ResourceKey<String> ENTRY_KEY = ResourceKey.create(REGISTRY_KEY, Identifier.fromNamespaceAndPath(TESTMOD_ID, "entry"));
 	private static final ResourceKey<? extends Registry<Object>> UNKNOWN_REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(TESTMOD_ID, "unknown_registry"));
 	private static final Identifier UNKNOWN_ENTRY_ID = Identifier.fromNamespaceAndPath(TESTMOD_ID, "tiny_potato");
+	private static final HolderLookup.Provider REGISTRY_LOOKUP = createRegistryLookup();
+
+	private static HolderLookup.Provider createRegistryLookup() {
+		MappedRegistry<String> registry = new MappedRegistry<>(REGISTRY_KEY, Lifecycle.stable());
+		Registry.register(registry, ENTRY_KEY, "entry");
+		return new RegistryAccess.ImmutableRegistryAccess(List.of(registry.freeze()));
+	}
 
 	private static void expectCondition(String name, ResourceCondition condition, boolean expected) {
-		HolderLookup.Provider registryLookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-		boolean actual = condition.test(registryLookup);
+		boolean actual = condition.test(REGISTRY_LOOKUP);
 
 		if (actual != expected) {
 			throw new AssertionError("Test \"%s\" for condition %s failed; expected %s, got %s".formatted(name, condition.getType().id(), expected, actual));
@@ -52,12 +57,6 @@ public class ResourceConditionsUnitTest {
 
 		// Test serialization
 		ResourceCondition.CODEC.encodeStart(JsonOps.INSTANCE, condition).getOrThrow(message -> new AssertionError("Could not serialize \"%s\": %s".formatted(name, message)));
-	}
-
-	@BeforeAll
-	static void beforeAll() {
-		SharedConstants.tryDetectVersion();
-		Bootstrap.bootStrap();
 	}
 
 	@Test
@@ -113,16 +112,15 @@ public class ResourceConditionsUnitTest {
 
 	@Test
 	public void registryContains() {
-		ResourceKey<Block> dirtKey = BuiltInRegistries.BLOCK.getResourceKey(Blocks.DIRT).orElseThrow();
-		ResourceCondition dirt = ResourceConditions.registryContains(dirtKey);
-		ResourceCondition dirtAndUnknownBlock = ResourceConditions.registryContains(dirtKey, ResourceKey.create(Registries.BLOCK, UNKNOWN_ENTRY_ID));
-		ResourceCondition emptyBlock = ResourceConditions.registryContains(Registries.BLOCK, new Identifier[]{});
+		ResourceCondition known = ResourceConditions.registryContains(ENTRY_KEY);
+		ResourceCondition knownAndUnknown = ResourceConditions.registryContains(ENTRY_KEY, ResourceKey.create(REGISTRY_KEY, UNKNOWN_ENTRY_ID));
+		ResourceCondition empty = ResourceConditions.registryContains(REGISTRY_KEY, new Identifier[]{});
 		ResourceCondition unknownRegistry = ResourceConditions.registryContains(UNKNOWN_REGISTRY_KEY, UNKNOWN_ENTRY_ID);
 		ResourceCondition emptyUnknown = ResourceConditions.registryContains(UNKNOWN_REGISTRY_KEY, new Identifier[]{});
 
-		expectCondition("dirt", dirt, true);
-		expectCondition("dirt and unknown block", dirtAndUnknownBlock, false);
-		expectCondition("block registry, empty check", emptyBlock, true);
+		expectCondition("known entry", known, true);
+		expectCondition("known and unknown entries", knownAndUnknown, false);
+		expectCondition("known registry, empty check", empty, true);
 		expectCondition("unknown registry, non-empty", unknownRegistry, false);
 		expectCondition("unknown registry, empty", emptyUnknown, true);
 	}

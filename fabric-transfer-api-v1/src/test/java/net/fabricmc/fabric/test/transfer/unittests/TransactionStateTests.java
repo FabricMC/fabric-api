@@ -16,19 +16,13 @@
 
 package net.fabricmc.fabric.test.transfer.unittests;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.test.transfer.TestUtil;
 
-class TransactionStateTests extends AbstractTransferApiTest {
+class TransactionStateTests {
 	private int callbacksInvoked = 0;
-
-	@BeforeAll
-	static void beforeAll() {
-		bootstrap();
-	}
 
 	/**
 	 * Make sure that transaction global state stays valid in case of exceptions.
