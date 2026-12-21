@@ -48,9 +48,9 @@ import net.minecraft.server.network.ConfigurationTask;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.server.players.NameAndId;
 
-import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttribute;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder;
 import net.fabricmc.fabric.impl.networking.server.ServerNetworkingImpl;
 import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
 
@@ -59,9 +59,6 @@ public final class RegistrySyncManager {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("FabricRegistrySync");
 	private static final boolean DEBUG_WRITE_REGISTRY_DATA = Boolean.getBoolean("fabric.registry.debug.writeContentsAsCsv");
-
-	//Set to true after vanilla's bootstrap has completed
-	public static boolean postBootstrap = false;
 
 	private RegistrySyncManager() { }
 
@@ -257,9 +254,5 @@ public final class RegistrySyncManager {
 		}
 
 		return map;
-	}
-
-	public static void bootstrapRegistries() {
-		postBootstrap = true;
 	}
 }

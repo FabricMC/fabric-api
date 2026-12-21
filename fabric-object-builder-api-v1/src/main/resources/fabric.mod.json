@@ -19,7 +19,7 @@
   "depends": {
     "fabricloader": ">=0.20.0",
     "fabric-api-base": "*",
-    "fabric-registry-sync-v0": "*",
+    "fabric-registry-sync-v0": ">=9.0.0",
     "fabric-transitive-access-wideners-v1": "*"
   },
   "description": "Builders for objects vanilla has locked down.",

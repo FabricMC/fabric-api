@@ -18,12 +18,8 @@ package net.fabricmc.fabric.mixin.registry.sync;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
@@ -45,13 +41,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.Identifier;
@@ -59,24 +52,17 @@ import net.minecraft.resources.ResourceKey;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.fabricmc.fabric.api.event.registry.FabricRegistry;
-import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
 import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.event.registry.RegistryIdRemapCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
+import net.fabricmc.fabric.impl.registry.sync.LegacyRegistryEvent;
 import net.fabricmc.fabric.impl.registry.sync.ListenableRegistry;
-import net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager;
 import net.fabricmc.fabric.impl.registry.sync.RemapException;
 import net.fabricmc.fabric.impl.registry.sync.RemapStateImpl;
 import net.fabricmc.fabric.impl.registry.sync.RemappableRegistry;
 
 @Mixin(MappedRegistry.class)
-abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, RemappableRegistry, ListenableRegistry<T>, FabricRegistry {
-	// Namespaces used by the vanilla game. "brigadier" is used by command argument type registry.
-	// While Realms use "realms" namespace, it is irrelevant for Registry Sync.
-	@Unique
-	private static final Set<String> VANILLA_NAMESPACES = Set.of("minecraft", "brigadier");
-
+abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, RemappableRegistry, ListenableRegistry<T> {
 	@Shadow
 	@Final
 	private ObjectList<Holder.Reference<T>> byId;
@@ -91,19 +77,14 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 	private Map<ResourceKey<T>, Holder.Reference<T>> byKey;
 
 	@Shadow
-	public abstract Optional<ResourceKey<T>> getResourceKey(T entry);
-
-	@Shadow
-	public abstract @Nullable T getValue(@Nullable Identifier id);
-
-	@Shadow
 	public abstract ResourceKey<? extends Registry<T>> key();
 
 	@Unique
 	private static final Logger FABRIC_LOGGER = LoggerFactory.getLogger(MappedRegistryMixin.class);
 
 	@Unique
-	private Event<RegistryEntryAddedCallback<T>> fabric_addObjectEvent;
+	@SuppressWarnings("deprecation")
+	private @Nullable Event<RegistryEntryAddedCallback<T>> fabric_legacyAddObjectEvent;
 
 	@Unique
 	private Event<RegistryIdRemapCallback<T>> fabric_postRemapEvent;
@@ -112,26 +93,22 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 	private Object2IntMap<Identifier> fabric_prevIndexedEntries;
 	@Unique
 	private BiMap<Identifier, Holder.Reference<T>> fabric_prevEntries;
-	@Unique
-	// invariant: the sets of keys and values are disjoint (every alias points to a 'deepest' non-alias ID)
-	private Map<Identifier, Identifier> aliases = new HashMap<>();
 
 	@Shadow
 	public abstract boolean containsKey(Identifier id);
 
-	@Shadow
-	public abstract String toString();
-
-	@Shadow
-	@Final
-	private ResourceKey<? extends Registry<T>> key;
-
-	@Shadow
-	protected abstract void validateWrite();
-
 	@Override
-	public Event<RegistryEntryAddedCallback<T>> fabric_getAddObjectEvent() {
-		return fabric_addObjectEvent;
+	@SuppressWarnings("deprecation")
+	public synchronized Event<RegistryEntryAddedCallback<T>> fabric_getLegacyAddObjectEvent() {
+		if (fabric_legacyAddObjectEvent == null) {
+			fabric_legacyAddObjectEvent = new LegacyRegistryEvent<>(
+					RegistryEvents.entryAdded(this),
+					listener -> entry -> listener.onEntryAdded(getId(entry.value()), entry.key().identifier(), entry.value()),
+					invoker -> (rawId, id, object) -> invoker.onEntryAdded(get(id).orElseThrow())
+			);
+		}
+
+		return fabric_legacyAddObjectEvent;
 	}
 
 	@Override
@@ -141,25 +118,6 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 
 	@Inject(method = "<init>(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;Z)V", at = @At("RETURN"))
 	private void init(ResourceKey<?> key, Lifecycle lifecycle, boolean intrusive, CallbackInfo ci) {
-		fabric_addObjectEvent = EventFactory.createArrayBacked(RegistryEntryAddedCallback.class,
-			(callbacks) -> (rawId, id, object) -> {
-				for (RegistryEntryAddedCallback<T> callback : callbacks) {
-					callback.onEntryAdded(rawId, id, object);
-				}
-			}
-		);
-		// aliasing: check that no new entries use the id of an alias
-		fabric_addObjectEvent.register((rawId, id, object) -> {
-			if (aliases.containsKey(id)) {
-				throw new IllegalArgumentException(
-						"Tried registering %s to registry %s, but it is already an alias (for %s)".formatted(
-								id,
-								this.key,
-								aliases.get(id)
-						)
-				);
-			}
-		});
 		fabric_postRemapEvent = EventFactory.createArrayBacked(RegistryIdRemapCallback.class,
 			(callbacks) -> (a) -> {
 				for (RegistryIdRemapCallback<T> callback : callbacks) {
@@ -167,30 +125,6 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 				}
 			}
 		);
-	}
-
-	@Unique
-	private void onChange(ResourceKey<T> resourceKey) {
-		if (RegistrySyncManager.postBootstrap || !VANILLA_NAMESPACES.contains(resourceKey.identifier().getNamespace())) {
-			RegistryAttributeHolder holder = RegistryAttributeHolder.get(key());
-
-			if (!holder.hasAttribute(RegistryAttribute.MODDED)) {
-				Identifier id = key().identifier();
-				FABRIC_LOGGER.debug("Registry {} has been marked as modded, holder {} was changed", id, resourceKey.identifier());
-				RegistryAttributeHolder.get(key()).addAttribute(RegistryAttribute.MODDED);
-			}
-		}
-	}
-
-	@Inject(method = "register", at = @At("RETURN"))
-	private void set(ResourceKey<T> key, T entry, RegistrationInfo arg, CallbackInfoReturnable<Holder.Reference<T>> info) {
-		// We need to restore the 1.19 behavior of binding the value to references immediately.
-		// Unfrozen registries cannot be interacted with otherwise, because the references would throw when
-		// trying to access their values.
-		info.getReturnValue().bindValue(entry);
-
-		fabric_addObjectEvent.invoker().onEntryAdded(toId.getInt(entry), key.identifier(), entry);
-		onChange(key);
 	}
 
 	@Override
@@ -383,105 +317,11 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 			remap(fabric_prevIndexedEntries, RemapMode.AUTHORITATIVE);
 
 			for (Identifier id : addedIds) {
-				fabric_getAddObjectEvent().invoker().onEntryAdded(toId.getInt(byLocation.get(id)), id, getValue(id));
+				RegistryEvents.entryAdded(this).invoker().onEntryAdded(byLocation.get(id));
 			}
 
 			fabric_prevIndexedEntries = null;
 			fabric_prevEntries = null;
 		}
-	}
-
-	@Override
-	public void addAlias(Identifier old, Identifier newId) {
-		Objects.requireNonNull(old, "alias cannot be null");
-		Objects.requireNonNull(newId, "aliased id cannot be null");
-
-		if (aliases.containsKey(old)) {
-			throw new IllegalArgumentException(
-					"Tried adding %s as an alias for %s, but it is already an alias (for %s) in registry %s".formatted(
-							old,
-							newId,
-							aliases.get(old),
-							this.key
-					)
-			);
-		}
-
-		if (this.byLocation.containsKey(old)) {
-			throw new IllegalArgumentException(
-					"Tried adding %s as an alias, but it is already present in registry %s".formatted(
-							old,
-							this.key
-					)
-			);
-		}
-
-		if (old.equals(aliases.get(newId))) {
-			// since an alias corresponds to at most one identifier, this is the only way to create a cycle
-			// that doesn't already fall under the first condition
-			throw new IllegalArgumentException(
-					"Making %1$s an alias of %2$s would create a cycle, as %2$s is already an alias of %1$s (registry %3$s)".formatted(
-							old,
-							newId,
-							this.key
-					)
-			);
-		}
-
-		if (!this.byLocation.containsKey(newId)) {
-			FABRIC_LOGGER.warn(
-					"Adding {} as an alias for {}, but the latter doesn't exist in registry {}",
-					old,
-					newId,
-					this.key
-			);
-		}
-
-		validateWrite();
-
-		// recompute alias map to preserve invariant, i.e. make sure all keys point to a non-alias ID
-		Identifier deepest = aliases.getOrDefault(newId, newId);
-
-		for (Map.Entry<Identifier, Identifier> entry : aliases.entrySet()) {
-			if (old.equals(entry.getValue())) {
-				entry.setValue(deepest);
-			}
-		}
-
-		aliases.put(old, deepest);
-		FABRIC_LOGGER.debug("Adding alias {} for {} in registry {}", old, newId, this.key);
-	}
-
-	@ModifyVariable(
-			method = {
-					"get(Lnet/minecraft/resources/Identifier;)Ljava/util/Optional;",
-					"getValue(Lnet/minecraft/resources/Identifier;)Ljava/lang/Object;",
-					"containsKey(Lnet/minecraft/resources/Identifier;)Z"
-			},
-			at = @At("HEAD"),
-			argsOnly = true
-	)
-	private Identifier aliasIdentifierParameter(Identifier original) {
-		return aliases.getOrDefault(original, original);
-	}
-
-	@ModifyVariable(
-			method = {
-					"getValue(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;",
-					"get(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;",
-					"getOrCreateHolderOrThrow",
-					"containsKey(Lnet/minecraft/resources/ResourceKey;)Z",
-					"registrationInfo"
-			},
-			at = @At("HEAD"),
-			argsOnly = true
-	)
-	private ResourceKey<T> aliasResourceKeyParameter(ResourceKey<T> original) {
-		if (original == null) {
-			return null;
-		}
-
-		Identifier aliased = aliases.get(original.identifier());
-		return aliased == null ? original : ResourceKey.create(original.registryKey(), aliased);
 	}
 }

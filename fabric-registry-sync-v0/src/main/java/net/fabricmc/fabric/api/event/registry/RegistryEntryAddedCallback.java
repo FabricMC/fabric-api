@@ -23,13 +23,18 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.sync.ListenableRegistry;
 
 /**
  * An event for when an entry is added to a registry.
  *
  * @param <T> the type of the entry within the registry
+ *
+ * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.RegistryEvents#entryAdded} or
+ * {@link net.fabricmc.fabric.api.registry.v1.RegistryEvents#onEachEntry} instead.
  */
+@Deprecated
 @FunctionalInterface
 public interface RegistryEntryAddedCallback<T> {
 	/**
@@ -48,7 +53,7 @@ public interface RegistryEntryAddedCallback<T> {
 	 * @return the event
 	 */
 	static <T> Event<RegistryEntryAddedCallback<T>> event(Registry<T> registry) {
-		return ListenableRegistry.get(registry).fabric_getAddObjectEvent();
+		return ListenableRegistry.get(registry).fabric_getLegacyAddObjectEvent();
 	}
 
 	/**
@@ -60,10 +65,6 @@ public interface RegistryEntryAddedCallback<T> {
 	 * @param consumer the callback that accepts a {@link Holder.Reference}
 	 */
 	static <T> void allEntries(Registry<T> registry, Consumer<Holder.Reference<T>> consumer) {
-		event(registry).register((rawId, id, object) -> consumer.accept(registry.get(id).orElseThrow()));
-		// Call the consumer for all existing entries, after registering the callback.
-		// This way if the callback registers a new entry, it will also be called for that entry.
-		// It is also important to take a copy of the registry with .toList() to avoid concurrent modification exceptions if the callback modifies the registry.
-		registry.listElements().toList().forEach(consumer);
+		RegistryEvents.onEachEntry(registry, consumer::accept);
 	}
 }

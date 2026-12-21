@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "fabric-registry-api-v1-testmod",
+  "name": "Fabric Registry API (v1) Test Mod",
+  "version": "1.0.0",
+  "environment": "*",
+  "license": "Apache-2.0",
+  "depends": {
+    "fabric-registry-api-v1": "*"
+  },
+  "entrypoints": {
+    "client": [
+      "net.fabricmc.fabric.test.client.registry.ClientRegistryBuilderTest"
+    ]
+  }
+}
