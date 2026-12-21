@@ -38,17 +38,15 @@ import net.minecraft.resources.ResourceKey;
  */
 @Deprecated
 @ApiStatus.NonExtendable
-public interface DynamicRegistryView extends net.fabricmc.fabric.api.registry.v1.DynamicRegistryView {
+public interface DynamicRegistryView {
 	/**
 	 * @return an {@link RegistryAccess} instance representing the registry view
 	 */
-	@Override
 	RegistryAccess asRegistryAccess();
 
 	/**
 	 * @return the stream of registries that are currently being loaded
 	 */
-	@Override
 	Stream<Registry<?>> stream();
 
 	/**
@@ -59,7 +57,6 @@ public interface DynamicRegistryView extends net.fabricmc.fabric.api.registry.v1
 	 * @param registryRef the key of the registry to get
 	 * @return the registry, or {@link Optional#empty()} if the registry is not currently being loaded
 	 */
-	@Override
 	<T> Optional<Registry<T>> getOptional(ResourceKey<? extends Registry<? extends T>> registryRef);
 
 	/**

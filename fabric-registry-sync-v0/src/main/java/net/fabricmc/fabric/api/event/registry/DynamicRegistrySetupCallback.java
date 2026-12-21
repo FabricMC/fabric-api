@@ -49,6 +49,6 @@ public interface DynamicRegistrySetupCallback {
 	Event<DynamicRegistrySetupCallback> EVENT = new LegacyRegistryEvent<>(
 			RegistryEvents.DYNAMIC_REGISTRY_SETUP,
 			listener -> view -> listener.onRegistrySetup(new LegacyDynamicRegistryView(view)),
-			invoker -> invoker::onRegistrySetup
+			invoker -> view -> invoker.onRegistrySetup(((LegacyDynamicRegistryView) view).delegate())
 	);
 }
