@@ -14,6 +14,22 @@
  *     }
  * </pre>
  *
+ * <h2>Running specific client gametests</h2>
+ * {@code --filter} matches a regular expression against any part of the entrypoint definition in
+ * {@code fabric.mod.json}. To run tests in the same class individually, register them as method references.
+ * <pre>{@code
+ * "fabric-client-gametest": [
+ *     "com.example.ExampleTests::testSomething",
+ *     "com.example.ExampleTests::testSomethingElse"
+ * ]
+ * }</pre>
+ *
+ * <p>The first command runs both tests. The second runs only {@code testSomething}.
+ * <pre>{@code
+ * ./gradlew runClientGametest --args='--filter ExampleTests'
+ * ./gradlew runClientGametest --args='--filter ExampleTests::testSomething$'
+ * }</pre>
+ *
  * <h2>Lifecycle</h2>
  * Client gametests are run sequentially. When a gametest ends, the game will be
  * returned to the title screen. When all gametests have been run, the game will be closed.
