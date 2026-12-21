@@ -413,6 +413,8 @@ public class EnglishTagLangGenerator extends FabricLanguageProvider {
 		translationBuilder.add(ConventionalItemTags.STRINGS, "Strings");
 		translationBuilder.add(ConventionalItemTags.LEATHERS, "Leathers");
 		translationBuilder.add(ConventionalItemTags.BONES, "Bones");
+		System.out.println("DEBUG: Generating bowls translation");
+		translationBuilder.add(ConventionalItemTags.BOWLS, "Bowls");
 		translationBuilder.add(ConventionalItemTags.EGGS, "Eggs");
 		translationBuilder.add(ConventionalItemTags.FEATHERS, "Feathers");
 		translationBuilder.add(ConventionalItemTags.GUNPOWDERS, "Gunpowders");

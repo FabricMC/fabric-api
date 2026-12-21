@@ -835,6 +835,9 @@ public final class ItemTagGenerator extends FabricTagProvider.ItemTagProvider {
 		getOrCreateTagBuilder(ConventionalItemTags.BONES)
 				.add(Items.BONE);
 
+		getOrCreateTagBuilder(ConventionalItemTags.BOWLS)
+				.add(Items.BOWL);
+
 		getOrCreateTagBuilder(ConventionalItemTags.EGGS)
 				.add(Items.EGG);
 
