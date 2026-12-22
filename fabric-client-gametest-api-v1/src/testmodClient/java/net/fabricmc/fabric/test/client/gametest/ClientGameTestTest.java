@@ -61,14 +61,6 @@ public class ClientGameTestTest implements FabricClientGameTest {
 			assertThrows(() -> context.assertScreenshotContains("doesnt_exist"));
 		}
 
-		{
-			testScreenSize(context, MainTarget.DEFAULT_WIDTH, MainTarget.DEFAULT_HEIGHT);
-			context.getInput().resizeWindow(1000, 500);
-			context.waitTick();
-			testScreenSize(context, 1000, 500);
-			context.getInput().resizeWindow(MainTarget.DEFAULT_WIDTH, MainTarget.DEFAULT_HEIGHT);
-		}
-
 		TestWorldSave spWorldSave;
 		try (TestSingleplayerContext singleplayer = context.worldBuilder()
 				.adjustSettings(creator -> creator.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE)).create()) {
@@ -78,6 +70,14 @@ public class ClientGameTestTest implements FabricClientGameTest {
 				setDebugOverlay(context, true);
 				singleplayer.getConnection().waitForChunksRender();
 				context.takeScreenshot("in_game_overworld");
+			}
+
+			{
+				testScreenSize(context, MainTarget.DEFAULT_WIDTH, MainTarget.DEFAULT_HEIGHT);
+				context.getInput().resizeWindow(1000, 500);
+				context.waitTick();
+				testScreenSize(context, 1000, 500);
+				context.getInput().resizeWindow(MainTarget.DEFAULT_WIDTH, MainTarget.DEFAULT_HEIGHT);
 			}
 
 			{
