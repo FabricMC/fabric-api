@@ -201,10 +201,74 @@ public class HudElementRegistryTest {
 			return replacement;
 		});
 
+		// replacer should not be evaluated eagerly
+		assertEquals(0, replacements.size());
+
 		HudElementRegistryImpl.update(deltaTracker);
 		assertOrder(List.of("updated"));
 		assertEquals(1, replacements.size());
 		verify(original, never()).update(deltaTracker);
+	}
+
+	@Test
+	void dynamicReplacer() {
+		DeltaTracker deltaTracker = mock(DeltaTracker.class);
+		HudElement original = mock(HudElement.class);
+		boolean[] hidden = { false };
+		List<HudElement> replacements = new ArrayList<>();
+
+		HudElementRegistry.addLast(testIdentifier("dynamic"), original);
+		HudElementRegistry.replaceElement(testIdentifier("dynamic"), _ -> {
+			HudElement replacement = hidden[0] ? _ -> drawnLayers.add("hidden") : _ -> drawnLayers.add("visible");
+			replacements.add(replacement);
+			return replacement;
+		});
+
+		assertEquals(0, replacements.size());
+
+		HudElementRegistryImpl.update(deltaTracker);
+		assertOrder(List.of("visible"));
+		assertEquals(1, replacements.size());
+
+		hidden[0] = true;
+		HudElementRegistryImpl.update(deltaTracker);
+		assertOrder(List.of("hidden"));
+		assertEquals(2, replacements.size());
+	}
+
+	@Test
+	void chainedDynamicReplacer() {
+		DeltaTracker deltaTracker = mock(DeltaTracker.class);
+		HudElement original = mock(HudElement.class);
+		boolean[] hidden = { false };
+		List<HudElement> firstReplacements = new ArrayList<>();
+		List<HudElement> secondReplacements = new ArrayList<>();
+
+		HudElementRegistry.addLast(testIdentifier("chained"), original);
+		HudElementRegistry.replaceElement(testIdentifier("chained"), _ -> {
+			HudElement replacement = hidden[0] ? _ -> drawnLayers.add("first-hidden") : _ -> drawnLayers.add("first-visible");
+			firstReplacements.add(replacement);
+			return replacement;
+		});
+		HudElementRegistry.replaceElement(testIdentifier("chained"), element -> {
+			HudElement replacement = graphics -> {
+				element.extractRenderState(graphics);
+				drawnLayers.add("second");
+			};
+			secondReplacements.add(replacement);
+			return replacement;
+		});
+
+		HudElementRegistryImpl.update(deltaTracker);
+		assertOrder(List.of("first-visible", "second"));
+		assertEquals(1, firstReplacements.size());
+		assertEquals(1, secondReplacements.size());
+
+		hidden[0] = true;
+		HudElementRegistryImpl.update(deltaTracker);
+		assertOrder(List.of("first-hidden", "second"));
+		assertEquals(2, firstReplacements.size());
+		assertEquals(2, secondReplacements.size());
 	}
 
 	@Test

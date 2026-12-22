@@ -25,7 +25,13 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 public interface HudLayer {
 	Identifier id();
 
+	/// Returns the (possibly cached) HUD element for this layer using the given vanilla element.
 	HudElement element(HudElement vanillaElement);
+
+	/// Re-evaluates and returns this layer's HUD element.
+	default HudElement refresh(HudElement vanillaElement) {
+		return element(vanillaElement);
+	}
 
 	boolean isRemoved();
 
@@ -40,7 +46,7 @@ public interface HudLayer {
 	static HudLayer of(Identifier id, Function<HudElement, HudElement> operator, boolean isRemoved) {
 		return new HudLayer() {
 			private HudElement vanillaElement = graphics -> { };
-			private final HudElement element = operator.apply(graphics -> this.vanillaElement.extractRenderState(graphics));
+			private HudElement element;
 
 			@Override
 			public Identifier id() {
@@ -50,12 +56,28 @@ public interface HudLayer {
 			@Override
 			public HudElement element(HudElement vanillaElement) {
 				this.vanillaElement = vanillaElement;
+
+				if (element == null) {
+					element = computeElement();
+				}
+
+				return element;
+			}
+
+			@Override
+			public HudElement refresh(HudElement vanillaElement) {
+				this.vanillaElement = vanillaElement;
+				element = computeElement();
 				return element;
 			}
 
 			@Override
 			public boolean isRemoved() {
 				return isRemoved;
+			}
+
+			private HudElement computeElement() {
+				return operator.apply(graphics -> this.vanillaElement.extractRenderState(graphics));
 			}
 		};
 	}
