@@ -708,6 +708,9 @@ public final class ItemTagsGenerator extends FabricTagsProvider.ItemTagsProvider
 		builder(ConventionalItemTags.BONES)
 				.add(ItemIds.BONE);
 
+		builder(ConventionalItemTags.BOWLS)
+				.add(ItemIds.BOWL);
+
 		builder(ConventionalItemTags.EGGS)
 				.add(ItemIds.EGG, ItemIds.BROWN_EGG, ItemIds.BLUE_EGG);
 
