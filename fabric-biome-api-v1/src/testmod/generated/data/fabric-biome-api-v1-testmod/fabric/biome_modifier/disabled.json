@@ -9,7 +9,8 @@
   "spawners": [
     {
       "type": "minecraft:pig",
-      "count": 1,
+      "maxCount": 1,
+      "minCount": 1,
       "weight": 10
     }
   ]

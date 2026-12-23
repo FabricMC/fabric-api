@@ -4,7 +4,8 @@
   "spawners": [
     {
       "type": "minecraft:cow",
-      "count": 2,
+      "maxCount": 2,
+      "minCount": 2,
       "weight": 10
     }
   ]
