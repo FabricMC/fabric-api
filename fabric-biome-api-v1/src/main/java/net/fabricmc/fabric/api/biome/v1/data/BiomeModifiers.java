@@ -42,12 +42,12 @@ import net.fabricmc.fabric.impl.biome.modification.data.RemoveSpawnsBiomeModifie
 
 /**
  * Built-in data pack biome modifiers and registration of custom modifier types.
- * Place entries in `data/<namespace>/fabric/biome_modifier/<path>.json`.
+ * Place entries in {@code data/<namespace>/fabric/biome_modifier/<path>.json}.
  * Higher-priority packs replace entries with the same identifier. Use [#none()] to
  * disable a data modifier; this does not disable Java biome modification callbacks.
- * Generate entries using `FabricDynamicRegistryProvider` and [#REGISTRY_KEY].
+ * Generate entries using {@code FabricDynamicRegistryProvider} and {@link RegistryKey}.
  * Entries are loaded when a world starts and require a world restart to change.
- * For example, `data/modid/fabric/biome_modifier/add_ore.json`:
+ * For example, {@code data/modid/fabric/biome_modifier/add_ore.json}:
  * <br>
  * <pre><code>
  * {
@@ -57,22 +57,22 @@ import net.fabricmc.fabric.impl.biome.modification.data.RemoveSpawnsBiomeModifie
  *    "step": "underground_ores"
  *  }
  * </code></pre>
- *
+ * <br>
  * Registry selections accept an identifier, a list of identifiers, or a tag prefixed
- * with `#`. Use tags with optional entries to target biomes that may not exist.
+ * with {@code #}. Use tags with optional entries to target biomes that may not exist.
  * Files also support Fabric resource conditions when the Resource Conditions API is present.
  * To generate the example above, add the following in a
- * `FabricDynamicRegistryProvider.configure` implementation:
+ * {@code FabricDynamicRegistryProvider.configure} implementation:
  * <pre><code>
 	entries.add(
-	ResourceKey.create(BiomeModifiers.REGISTRY_KEY, Identifier.fromNamespaceAndPath("modid", "add_ore")),
-	BiomeModifiers.addFeatures(
-		registries.lookupOrThrow(RegistryKeys.BIOME).getOrThrow(BiomeTags.IS_OVERWORLD),
-		RegistryEntryList.direct(registries.lookupOrThrow(Registries.PLACED_FEATURE).getOrThrow(
-			ResourceKey.create(Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath("modid", "ore_custom"))
-		)),
-		GenerationStep.Decoration.UNDERGROUND_ORES
-	)
+		ResourceKey.create(BiomeModifiers.REGISTRY_KEY, Identifier.fromNamespaceAndPath("modid", "add_ore")),
+		BiomeModifiers.addFeatures(
+			registries.lookupOrThrow(RegistryKeys.BIOME).getOrThrow(BiomeTags.IS_OVERWORLD),
+			RegistryEntryList.direct(registries.lookupOrThrow(Registries.PLACED_FEATURE).getOrThrow(
+				ResourceKey.create(Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath("modid", "ore_custom"))
+			)),
+			GenerationStep.Decoration.UNDERGROUND_ORES
+		)
 	);
 );
  * </code></pre>
@@ -88,7 +88,7 @@ public final class BiomeModifiers {
 
 	/**
 	 * Registers a modifier codec during mod initialization.
-	 * @param id the identifier used in the JSON `type` field
+	 * @param id the identifier used in the JSON {@code type} field
 	 * @param codec the codec for the modifier's fields
 	 * @return the registered codec
 	 * @throws IllegalArgumentException if the identifier or codec is already registered
@@ -98,7 +98,7 @@ public final class BiomeModifiers {
 	}
 
 	/**
-	 * Creates a `fabric:none` modifier for disabling a data pack entry.
+	 * Creates a {@code fabric:none} modifier for disabling a data pack entry.
 	 */
 	public static BiomeModifier none() {
 		return NoneBiomeModifier.INSTANCE;
@@ -106,7 +106,7 @@ public final class BiomeModifiers {
 
 	/**
 	 * Adds placed features at a decoration step.
-	 * The JSON type is `fabric:add_features`.
+	 * The JSON type is {@code fabric:add_features}.
 	 * @param biomes the target biomes
 	 * @param features the placed features to add
 	 * @param step the decoration step
@@ -116,8 +116,8 @@ public final class BiomeModifiers {
 	}
 
 	/**
-	 * Removes placed features. Omitting `steps` in JSON selects all decoration steps.
-	 * The JSON type is `fabric:remove_features`.
+	 * Removes placed features. Omitting {@code steps} in JSON selects all decoration steps.
+	 * The JSON type is {@code fabric:remove_features}.
 	 * @param biomes the target biomes
 	 * @param features the placed features to remove
 	 * @param steps the decoration steps to remove features from
@@ -127,8 +127,8 @@ public final class BiomeModifiers {
 	}
 
 	/**
-	 * Adds weighted mob spawns using vanilla spawner data, including the `count` provider.
-	 * The JSON type is `fabric:add_spawns`.
+	 * Adds weighted mob spawns using vanilla spawner data, including the {@code count} provider.
+	 * The JSON type is {@code fabric:add_spawns}.
 	 * @param biomes the target biomes
 	 * @param spawners the weighted spawn entries, encoded as a JSON list
 	 */
@@ -138,9 +138,9 @@ public final class BiomeModifiers {
 
 	/**
 	 * Removes all spawn entries for the selected entity types.
-	 * The JSON type is `fabric:remove_spawns`.
+	 * The JSON type is {@code fabric:remove_spawns}.
 	 * @param biomes the target biomes
-	 * @param entityTypes the entity types to remove, encoded as `entity_types`
+	 * @param entityTypes the entity types to remove, encoded as {@code entity_types}
 	 */
 	public static BiomeModifier removeSpawns(RegistryEntryList<Biome> biomes, RegistryEntryList<EntityType<?>> entityTypes) {
 		return new RemoveSpawnsBiomeModifier(biomes, entityTypes);
@@ -148,7 +148,7 @@ public final class BiomeModifiers {
 
 	/**
 	 * Adds carvers to the selected biomes.
-	 * The JSON type is `fabric:add_carvers`.
+	 * The JSON type is {@code fabric:add_carvers}.
 	 * @param biomes the target biomes
 	 * @param carvers the carvers to add
 	 */
@@ -158,7 +158,7 @@ public final class BiomeModifiers {
 
 	/**
 	 * Adds carvers to the selected biomes.
-	 * The JSON type is `fabric:add_carvers`.
+	 * The JSON type is {@code fabric:add_carvers}.
 	 * @param biomes the target biomes
 	 * @param carvers the carvers to add
 	 */
@@ -168,7 +168,7 @@ public final class BiomeModifiers {
 
 	/**
 	 * Removes carvers from the selected biomes.
-	 * The JSON type is `fabric:remove_carvers`.
+	 * The JSON type is {@code fabric:remove_carvers}.
 	 * @param biomes the target biomes
 	 * @param carvers the carvers to remove
 	 */
