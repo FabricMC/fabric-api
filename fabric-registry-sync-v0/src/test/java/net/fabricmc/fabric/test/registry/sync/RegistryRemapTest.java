@@ -41,12 +41,12 @@ import net.minecraft.util.thread.BlockableEventLoop;
 
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
 import net.fabricmc.fabric.impl.client.registry.sync.ClientRegistrySyncHandler;
-import net.fabricmc.fabric.impl.registry.sync.RegistryAttributeImpl;
+import net.fabricmc.fabric.impl.registry.sync.BlockStateData;
 import net.fabricmc.fabric.impl.registry.sync.RemapException;
 import net.fabricmc.fabric.impl.registry.sync.RemappableRegistry;
-import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncDataPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncHashPayload;
 
 public class RegistryRemapTest {
 	private ResourceKey<Registry<String>> testRegistryKey;
@@ -117,7 +117,7 @@ public class RegistryRemapTest {
 				id("zero"), 2
 		);
 
-		var payload = new RegistrySyncPayload(Map.of(testRegistryKey.identifier(), asFastMap(idMap)));
+		var payload = new RegistrySyncDataPayload(Map.of(testRegistryKey.identifier(), asFastMap(idMap)), BlockStateData.EMPTY);
 
 		ClientRegistrySyncHandler.apply(payload);
 
@@ -141,7 +141,7 @@ public class RegistryRemapTest {
 				id("unknown"), 3
 		);
 
-		var payload = new RegistrySyncPayload(Map.of(testRegistryKey.identifier(), asFastMap(idMap)));
+		var payload = new RegistrySyncDataPayload(Map.of(testRegistryKey.identifier(), asFastMap(idMap)), BlockStateData.EMPTY);
 
 		RemapException remapException = assertThrows(RemapException.class, () -> ClientRegistrySyncHandler.apply(payload));
 		assertTrue(remapException.getMessage().contains("unknown-remote"));
@@ -149,35 +149,20 @@ public class RegistryRemapTest {
 
 	@Test
 	void unknownRegistry() {
-		Map<Identifier, Integer> idMap = Map.of(
-				id("two"), 0,
-				id("one"), 1,
-				id("zero"), 2
-		);
+		RegistrySyncHashPayload.RegistryData registryData = new RegistrySyncHashPayload.RegistryData(EnumSet.noneOf(RegistryAttribute.class), new byte[32]);
+		var payload = new RegistrySyncHashPayload(Map.of(id("unknown"), registryData), new byte[32]);
 
-		var payload = new RegistrySyncPayload(Map.of(id("unknown"), asFastMap(idMap)));
-
-		RemapException remapException = assertThrows(RemapException.class, () -> ClientRegistrySyncHandler.apply(payload));
+		RemapException remapException = assertThrows(RemapException.class, () -> ClientRegistrySyncHandler.checkMissingRegistries(payload));
 		assertTrue(remapException.getMessage().contains("unknown-registry"));
 	}
 
 	@Test
 	void unknownOptionalRegistry() throws RemapException {
-		Map<Identifier, Integer> idMap = Map.of(
-				id("two"), 0,
-				id("one"), 1,
-				id("zero"), 2
-		);
-
-		RegistryAttributeImpl holder = (RegistryAttributeImpl) RegistryAttributeHolder.get(testRegistryKey);
-		holder.addAttribute(RegistryAttribute.OPTIONAL);
-
-		var payload = new RegistrySyncPayload(Map.of(testRegistryKey.identifier(), asFastMap(idMap)));
+		RegistrySyncHashPayload.RegistryData registryData = new RegistrySyncHashPayload.RegistryData(EnumSet.of(RegistryAttribute.OPTIONAL), new byte[32]);
+		var payload = new RegistrySyncHashPayload(Map.of(testRegistryKey.identifier(), registryData), new byte[32]);
 
 		// Packet should be handled without issue.
-		ClientRegistrySyncHandler.apply(payload);
-
-		holder.removeAttribute(RegistryAttribute.OPTIONAL);
+		ClientRegistrySyncHandler.checkMissingRegistries(payload);
 	}
 
 	@Test
@@ -193,7 +178,7 @@ public class RegistryRemapTest {
 				id("zero"), 1
 		);
 
-		var payload = new RegistrySyncPayload(Map.of(testRegistryKey.identifier(), asFastMap(idMap)));
+		var payload = new RegistrySyncDataPayload(Map.of(testRegistryKey.identifier(), asFastMap(idMap)), BlockStateData.EMPTY);
 
 		ClientRegistrySyncHandler.apply(payload);
 
@@ -217,7 +202,7 @@ public class RegistryRemapTest {
 		assertEquals(1, testRegistry.getId("one"));
 		assertEquals(2, testRegistry.getId("two"));
 
-		ClientRegistrySyncHandler.apply(new RegistrySyncPayload(
+		ClientRegistrySyncHandler.apply(new RegistrySyncDataPayload(
 				Map.of(
 					testRegistryKey.identifier(), asFastMap(Map.of(
 						id("zero"), 2,
@@ -225,7 +210,7 @@ public class RegistryRemapTest {
 						id("two"), 0
 					))
 				),
-				Map.of()
+				BlockStateData.EMPTY
 		));
 
 		assertEquals(2, testRegistry.getId("zero"));
@@ -247,7 +232,7 @@ public class RegistryRemapTest {
 		assertEquals(1, testRegistry.getId("one"));
 		assertEquals(2, testRegistry.getId("two"));
 
-		ClientRegistrySyncHandler.apply(new RegistrySyncPayload(
+		ClientRegistrySyncHandler.apply(new RegistrySyncDataPayload(
 				Map.of(
 					testRegistryKey.identifier(), asFastMap(Map.of(
 							id("zero"), 2,
@@ -258,9 +243,7 @@ public class RegistryRemapTest {
 						id("test"), 0
 					))
 				),
-				Map.of(
-						Identifier.fromNamespaceAndPath("test", "optional"), EnumSet.of(RegistryAttribute.OPTIONAL)
-				)
+				BlockStateData.EMPTY
 		));
 
 		assertEquals(2, testRegistry.getId("zero"));

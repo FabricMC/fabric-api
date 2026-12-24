@@ -17,7 +17,7 @@
 package net.fabricmc.fabric.impl.client.registry.sync;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,11 +38,14 @@ import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
+import net.fabricmc.fabric.impl.registry.sync.BlockStateData;
 import net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager;
 import net.fabricmc.fabric.impl.registry.sync.RemapException;
 import net.fabricmc.fabric.impl.registry.sync.RemappableRegistry;
-import net.fabricmc.fabric.impl.registry.sync.SyncCompletePayload;
-import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncDataPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncHashPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RequestFullDataPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.SyncCompletePayload;
 
 public final class ClientRegistrySyncHandler {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ClientRegistrySyncHandler.class);
@@ -50,7 +53,55 @@ public final class ClientRegistrySyncHandler {
 	private ClientRegistrySyncHandler() {
 	}
 
-	public static void receivePacket(RegistrySyncPayload payload, ClientConfigurationNetworking.Context context) {
+	public static void receiveSyncHashPacket(RegistrySyncHashPayload payload, ClientConfigurationNetworking.Context context) {
+		if (!RegistrySyncManager.DEBUG && context.client().isLocalServer()) {
+			context.responseSender().sendPacket(SyncCompletePayload.INSTANCE);
+			return;
+		}
+
+		Map<Identifier, Object2IntMap<Identifier>> localRegistryMap = RegistrySyncManager.createAndPopulateRegistryMap();
+		BlockStateData localBlockStateData = BlockStateData.fromRegistry(BuiltInRegistries.BLOCK);
+		boolean blockStateDataMismatch = !Arrays.equals(payload.blockStateHash(), RegistrySyncManager.hashObject(BlockStateData.STREAM_CODEC, localBlockStateData));
+
+		if (localRegistryMap == null) {
+			// If we were synced with the server, the server shouldn't have sent anything at all... but it did.
+			// Request full data for all the registries the server sent
+			context.responseSender().sendPacket(new RequestFullDataPayload(payload.registryData().keySet().stream().toList(), blockStateDataMismatch));
+			return;
+		}
+
+		try {
+			checkMissingRegistries(payload);
+		} catch (Throwable e) {
+			LOGGER.error("Registry remapping failed!", e);
+			context.responseSender().disconnect(getComponent(e));
+			return;
+		}
+
+		// collect the registries where the hash mismatches, then ask the server for full information about those ones
+		List<Identifier> mismatchingRegistries = new ArrayList<>();
+		payload.registryData().forEach((registryId, registryData) -> {
+			Object2IntMap<Identifier> localRegistry = localRegistryMap.get(registryId);
+
+			if (localRegistry == null) {
+				// registry should be optional - checked in checkMissingRegistries
+				return;
+			}
+
+			if (!Arrays.equals(registryData.hash(), RegistrySyncManager.hashObject(RegistrySyncDataPayload::writeRegistryIds, localRegistry))) {
+				mismatchingRegistries.add(registryId);
+			}
+		});
+
+		if (mismatchingRegistries.isEmpty() && !blockStateDataMismatch) {
+			// no mismatches - finish the registry sync straight away
+			context.responseSender().sendPacket(SyncCompletePayload.INSTANCE);
+		} else {
+			context.responseSender().sendPacket(new RequestFullDataPayload(mismatchingRegistries, blockStateDataMismatch));
+		}
+	}
+
+	public static void receiveSyncDataPacket(RegistrySyncDataPayload payload, ClientConfigurationNetworking.Context context) {
 		if (!RegistrySyncManager.DEBUG && context.client().isLocalServer()) {
 			context.responseSender().sendPacket(SyncCompletePayload.INSTANCE);
 			return;
@@ -69,23 +120,18 @@ public final class ClientRegistrySyncHandler {
 	}
 
 	@VisibleForTesting
-	public static void apply(RegistrySyncPayload data) throws RemapException {
+	public static void apply(RegistrySyncDataPayload data) throws RemapException {
 		// First check that all of the data provided is valid before making any changes
-		checkRemoteRemap(data);
+		checkMissingEntries(data);
 
 		for (Map.Entry<Identifier, Object2IntMap<Identifier>> entry : data.registryMap().entrySet()) {
 			final Identifier registryId = entry.getKey();
 
 			Registry<?> registry = BuiltInRegistries.REGISTRY.getValue(registryId);
 
-			// Registry was not found on the client, is it optional?
-			// If so we can just ignore it.
-			// Otherwise we throw an exception and disconnect.
 			if (registry == null) {
-				if (isRegistryOptional(registryId, data)) {
-					LOGGER.info("Received registry data for unknown optional registry: {}", registryId);
-					continue;
-				}
+				// registry should be optional - checked in checkMissingRegistries
+				continue;
 			}
 
 			if (!(registry instanceof RemappableRegistry remappableRegistry)) {
@@ -97,9 +143,33 @@ public final class ClientRegistrySyncHandler {
 	}
 
 	@VisibleForTesting
-	public static void checkRemoteRemap(RegistrySyncPayload data) throws RemapException {
-		Map<Identifier, Object2IntMap<Identifier>> map = data.registryMap();
+	public static void checkMissingRegistries(RegistrySyncHashPayload data) throws RemapException {
 		ArrayList<Identifier> missingRegistries = new ArrayList<>();
+		data.registryData().forEach((registryId, registryData) -> {
+			Registry<?> registry = BuiltInRegistries.REGISTRY.getValue(registryId);
+
+			if (registry == null) {
+				if (!registryData.attributes().contains(RegistryAttribute.OPTIONAL)) {
+					missingRegistries.add(registryId);
+				}
+			}
+		});
+
+		if (!missingRegistries.isEmpty()) {
+			// Print out details to the log
+			LOGGER.error("Received unknown remote registries from server");
+
+			for (Identifier registryId : missingRegistries) {
+				LOGGER.error("Received unknown remote registry ({}) from server", registryId);
+			}
+
+			throw new RemapException(missingRegistriesError(missingRegistries));
+		}
+	}
+
+	@VisibleForTesting
+	public static void checkMissingEntries(RegistrySyncDataPayload data) throws RemapException {
+		Map<Identifier, Object2IntMap<Identifier>> map = data.registryMap();
 		Map<Identifier, List<Identifier>> missingEntries = new HashMap<>();
 
 		for (Identifier registryId : map.keySet()) {
@@ -107,11 +177,7 @@ public final class ClientRegistrySyncHandler {
 			Registry<?> registry = BuiltInRegistries.REGISTRY.getValue(registryId);
 
 			if (registry == null) {
-				if (!isRegistryOptional(registryId, data)) {
-					// Registry was not found on the client, and is not optional.
-					missingRegistries.add(registryId);
-				}
-
+				// registry should be optional - checked in checkMissingRegistries
 				continue;
 			}
 
@@ -123,21 +189,8 @@ public final class ClientRegistrySyncHandler {
 			}
 		}
 
-		if (missingRegistries.isEmpty() && missingEntries.isEmpty()) {
-			// All good :)
-			return;
-		}
-
-		// Print out details to the log
-		if (!missingRegistries.isEmpty()) {
-			LOGGER.error("Received unknown remote registries from server");
-
-			for (Identifier registryId : missingRegistries) {
-				LOGGER.error("Received unknown remote registry ({}) from server", registryId);
-			}
-		}
-
 		if (!missingEntries.isEmpty()) {
+			// Print out details to the log
 			LOGGER.error("Received unknown remote registry entries from server");
 
 			for (Map.Entry<Identifier, List<Identifier>> entry : missingEntries.entrySet()) {
@@ -145,13 +198,13 @@ public final class ClientRegistrySyncHandler {
 					LOGGER.error("Registry entry ({}) is missing from local registry ({})", identifier, entry.getKey());
 				}
 			}
+
+			throw new RemapException(missingEntriesError(missingEntries));
 		}
 
-		if (!missingRegistries.isEmpty()) {
-			throw new RemapException(missingRegistriesError(missingRegistries));
+		if (!data.blockStateData().isEmpty()) {
+			BlockStateData.fromRegistry(BuiltInRegistries.BLOCK).checkMismatches(BuiltInRegistries.BLOCK, data.blockStateData());
 		}
-
-		throw new RemapException(missingEntriesError(missingEntries));
 	}
 
 	private static Component missingRegistriesError(List<Identifier> missingRegistries) {
@@ -215,11 +268,6 @@ public final class ClientRegistrySyncHandler {
 		}
 
 		return component;
-	}
-
-	private static boolean isRegistryOptional(Identifier registryId, RegistrySyncPayload data) {
-		EnumSet<RegistryAttribute> registryAttributes = data.registryAttributes().get(registryId);
-		return registryAttributes.contains(RegistryAttribute.OPTIONAL);
 	}
 
 	private static Component getComponent(Throwable e) {

@@ -25,7 +25,10 @@ import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
-import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncDataPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncHashPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RequestFullDataPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.SyncCompletePayload;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.VersionParsingException;
@@ -35,8 +38,10 @@ public class FabricRegistryInit implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		PayloadTypeRegistry.serverboundConfiguration().register(RequestFullDataPayload.ID, RequestFullDataPayload.CODEC);
 		PayloadTypeRegistry.serverboundConfiguration().register(SyncCompletePayload.ID, SyncCompletePayload.CODEC);
-		PayloadTypeRegistry.clientboundConfiguration().registerLarge(RegistrySyncPayload.ID, RegistrySyncPayload.CODEC, MAX_PACKET_SIZE);
+		PayloadTypeRegistry.clientboundConfiguration().register(RegistrySyncHashPayload.ID, RegistrySyncHashPayload.CODEC);
+		PayloadTypeRegistry.clientboundConfiguration().registerLarge(RegistrySyncDataPayload.ID, RegistrySyncDataPayload.CODEC, MAX_PACKET_SIZE);
 
 		ServerConfigurationConnectionEvents.BEFORE_CONFIGURE.register(RegistrySyncManager::configureClient);
 		ServerConfigurationNetworking.registerGlobalReceiver(SyncCompletePayload.ID, (payload, context) -> {

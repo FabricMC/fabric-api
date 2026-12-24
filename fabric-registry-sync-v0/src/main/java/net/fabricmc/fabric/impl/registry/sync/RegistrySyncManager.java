@@ -20,6 +20,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +40,11 @@ import org.slf4j.LoggerFactory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.codec.StreamEncoder;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -50,9 +54,12 @@ import net.minecraft.server.players.NameAndId;
 
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
 import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
+import net.fabricmc.fabric.api.networking.v1.FriendlyByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.impl.networking.server.ServerNetworkingImpl;
-import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncDataPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncHashPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RequestFullDataPayload;
 
 public final class RegistrySyncManager {
 	public static final boolean DEBUG = Boolean.getBoolean("fabric.registry.debug");
@@ -78,7 +85,7 @@ public final class RegistrySyncManager {
 			return;
 		}
 
-		if (!ServerConfigurationNetworking.canSend(handler, RegistrySyncPayload.ID)) {
+		if (!ServerConfigurationNetworking.canSend(handler, RegistrySyncHashPayload.ID)) {
 			if (areAllRegistriesOptional(map)) {
 				// Allow the client to connect if all of the registries we want to sync are optional
 				return;
@@ -90,7 +97,8 @@ public final class RegistrySyncManager {
 			return;
 		}
 
-		handler.addTask(new SyncConfigurationTask(handler, map));
+		BlockStateData blockStateData = BlockStateData.fromRegistry(BuiltInRegistries.BLOCK);
+		handler.addTask(new SyncConfigurationTask(handler, map, blockStateData));
 	}
 
 	private static Component getIncompatibleClientComponent(@Nullable String brand, Map<Identifier, Object2IntMap<Identifier>> map) {
@@ -136,13 +144,28 @@ public final class RegistrySyncManager {
 
 	public record SyncConfigurationTask(
 			ServerConfigurationPacketListenerImpl handler,
-			Map<Identifier, Object2IntMap<Identifier>> map
+			Map<Identifier, Object2IntMap<Identifier>> map,
+			BlockStateData blockStateData
 	) implements ConfigurationTask {
 		public static final Type KEY = new Type("fabric:registry/sync");
 
 		@Override
 		public void start(Consumer<Packet<?>> sender) {
-			sender.accept(ServerConfigurationNetworking.createClientboundPacket(new RegistrySyncPayload(map)));
+			ServerConfigurationNetworking.unregisterReceiver(handler, RequestFullDataPayload.ID.id());
+			ServerConfigurationNetworking.registerReceiver(handler, RequestFullDataPayload.ID, (payload, _) -> {
+				Map<Identifier, Object2IntMap<Identifier>> filteredMap = new LinkedHashMap<>(this.map);
+				filteredMap.keySet().retainAll(payload.registryIds());
+				BlockStateData filteredBlockStateData = payload.blockStateData() ? this.blockStateData : BlockStateData.EMPTY;
+				sender.accept(ServerConfigurationNetworking.createClientboundPacket(new RegistrySyncDataPayload(filteredMap, filteredBlockStateData)));
+			});
+
+			Map<Identifier, byte[]> mapOfHashes = new LinkedHashMap<>();
+			this.map.forEach((regId, values) -> {
+				mapOfHashes.put(regId, hashObject(RegistrySyncDataPayload::writeRegistryIds, values));
+			});
+
+			byte[] blockStateDataHash = hashObject(BlockStateData.STREAM_CODEC, blockStateData);
+			sender.accept(ServerConfigurationNetworking.createClientboundPacket(RegistrySyncHashPayload.createFromHashes(mapOfHashes, blockStateDataHash)));
 		}
 
 		@Override
@@ -257,6 +280,26 @@ public final class RegistrySyncManager {
 		}
 
 		return map;
+	}
+
+	public static <T> byte[] hashObject(StreamEncoder<? super FriendlyByteBuf, T> encoder, T object) {
+		FriendlyByteBuf buf = FriendlyByteBufs.create();
+		byte[] bytes;
+
+		try {
+			encoder.encode(buf, object);
+			bytes = new byte[buf.readableBytes()];
+			buf.readBytes(bytes);
+		} finally {
+			buf.release();
+		}
+
+		try {
+			return MessageDigest.getInstance("SHA-256").digest(bytes);
+		} catch (NoSuchAlgorithmException e) {
+			// SHA-256 is a required algorithm. I hate checked exceptions
+			throw new RuntimeException(e);
+		}
 	}
 
 	public static void bootstrapRegistries() {

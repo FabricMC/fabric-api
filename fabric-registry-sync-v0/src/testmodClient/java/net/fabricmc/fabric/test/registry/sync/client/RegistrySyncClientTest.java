@@ -16,7 +16,6 @@
 
 package net.fabricmc.fabric.test.registry.sync.client;
 
-import java.util.EnumSet;
 import java.util.Map;
 import java.util.Objects;
 
@@ -30,10 +29,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
 import net.fabricmc.fabric.impl.client.registry.sync.ClientRegistrySyncHandler;
+import net.fabricmc.fabric.impl.registry.sync.BlockStateData;
 import net.fabricmc.fabric.impl.registry.sync.RemapException;
-import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncDataPayload;
 
 public class RegistrySyncClientTest implements ClientModInitializer {
 	@Override
@@ -44,13 +43,9 @@ public class RegistrySyncClientTest implements ClientModInitializer {
 							Registries.BLOCK.identifier(), createFakeRegistryEntries(),
 							Registries.ITEM.identifier(), createFakeRegistryEntries()
 					);
-					Map<Identifier, EnumSet<RegistryAttribute>> attributes = Map.of(
-							Registries.BLOCK.identifier(), EnumSet.noneOf(RegistryAttribute.class),
-							Registries.ITEM.identifier(), EnumSet.noneOf(RegistryAttribute.class)
-					);
 
 					try {
-						ClientRegistrySyncHandler.checkRemoteRemap(new RegistrySyncPayload(registryData, attributes));
+						ClientRegistrySyncHandler.checkMissingEntries(new RegistrySyncDataPayload(registryData, BlockStateData.EMPTY));
 					} catch (RemapException e) {
 						final ServerPlayer player = context.getSource().getPlayer();
 
