@@ -16,6 +16,9 @@
 
 package net.fabricmc.fabric.impl.client.gametest;
 
+import com.mojang.blaze3d.platform.MacosUtil;
+import org.lwjgl.sdl.SDLHints;
+
 import net.minecraft.client.Minecraft;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -32,6 +35,10 @@ public class FabricClientGameTestImpl implements ClientModInitializer {
 	public void onInitializeClient() {
 		if (!TestSystemProperties.ENABLED) {
 			return;
+		}
+
+		if (TestSystemProperties.HIDDEN && MacosUtil.IS_MACOS) {
+			SDLHints.SDL_SetHint(SDLHints.SDL_HINT_MAC_BACKGROUND_APP, "1");
 		}
 
 		ThreadingImpl.unsafeClientInstance = Minecraft.getInstance();

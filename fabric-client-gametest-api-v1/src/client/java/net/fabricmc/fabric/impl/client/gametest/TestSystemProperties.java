@@ -16,7 +16,11 @@
 
 package net.fabricmc.fabric.impl.client.gametest;
 
+import java.util.Arrays;
+
 import org.jspecify.annotations.Nullable;
+
+import net.fabricmc.loader.api.FabricLoader;
 
 public final class TestSystemProperties {
 	private TestSystemProperties() {
@@ -25,6 +29,10 @@ public final class TestSystemProperties {
 	// Whether client gametests are to be run. Reference the field in the mixin config plugin rather than the other way
 	// round so that this class isn't loaded before mixins are bootstrapped.
 	public static final boolean ENABLED = ClientGameTestMixinConfigPlugin.ENABLED;
+
+	// Whether the client gametest window should be hidden and the sound muted.
+	public static final boolean HIDDEN = ENABLED && (System.getProperty("fabric.client.gametest.hidden") != null
+			|| Arrays.asList(FabricLoader.getInstance().getLaunchArguments(true)).contains("--hidden"));
 
 	// The resources path of the test mod to be written to by (e.g. screenshot) regression tests.
 	@Nullable

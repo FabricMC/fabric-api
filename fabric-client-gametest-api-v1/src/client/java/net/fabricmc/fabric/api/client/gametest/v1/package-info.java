@@ -30,6 +30,13 @@
  * ./gradlew runClientGametest --args='--filter ExampleTests::testSomething$'
  * }</pre>
  *
+ * <h2>Running in the background</h2>
+ * Pass {@code --hidden} or set the {@code fabric.client.gametest.hidden} JVM system property to keep the window
+ * hidden and mute the sound.
+ * <pre>{@code
+ * ./gradlew runClientGametest --args='--hidden'
+ * }</pre>
+ *
  * <h2>Lifecycle</h2>
  * Client gametests are run sequentially. When a gametest ends, the game will be
  * returned to the title screen. When all gametests have been run, the game will be closed.

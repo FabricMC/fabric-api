@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.DisplayData;
 import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.platform.MonitorManager;
@@ -37,6 +38,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import net.fabricmc.fabric.impl.client.gametest.TestSystemProperties;
 import net.fabricmc.fabric.impl.client.gametest.util.WindowHooks;
 
 @Mixin(Window.class)
@@ -101,6 +103,11 @@ abstract class WindowMixin implements WindowHooks {
 
 		this.width = this.windowedWidth = this.framebufferWidth = defaultWidth;
 		this.height = this.windowedHeight = this.framebufferHeight = defaultHeight;
+	}
+
+	@WrapOperation(method = "show", at = @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLVideo;SDL_ShowWindow(J)Z"))
+	private boolean showWindow(long handle, Operation<Boolean> original) {
+		return TestSystemProperties.HIDDEN || original.call(handle);
 	}
 
 	@Inject(method = {"onFocus", "onIconified"}, at = @At("HEAD"), cancellable = true)
