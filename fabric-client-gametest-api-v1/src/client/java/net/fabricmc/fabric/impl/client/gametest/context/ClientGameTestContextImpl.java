@@ -108,6 +108,10 @@ public final class ClientGameTestContextImpl implements ClientGameTestContext {
 		// Just annoying
 		options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(0.0);
 
+		if (TestSystemProperties.HIDDEN) {
+			options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
+		}
+
 		// When adding to the list of default game options, remember to update the list in module documentation
 
 		((OptionsAccessor) options).invokeProcessOptions(new Options.FieldAccess() {
