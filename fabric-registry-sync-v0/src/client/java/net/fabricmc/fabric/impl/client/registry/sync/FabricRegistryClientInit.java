@@ -21,13 +21,15 @@ import org.slf4j.LoggerFactory;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
-import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncDataPayload;
+import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncHashPayload;
 
 public class FabricRegistryClientInit implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(FabricRegistryClientInit.class);
 
 	@Override
 	public void onInitializeClient() {
-		ClientConfigurationNetworking.registerGlobalReceiver(RegistrySyncPayload.ID, ClientRegistrySyncHandler::receivePacket);
+		ClientConfigurationNetworking.registerGlobalReceiver(RegistrySyncHashPayload.ID, ClientRegistrySyncHandler::receiveSyncHashPacket);
+		ClientConfigurationNetworking.registerGlobalReceiver(RegistrySyncDataPayload.ID, ClientRegistrySyncHandler::receiveSyncDataPacket);
 	}
 }
