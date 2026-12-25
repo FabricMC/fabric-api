@@ -13,5 +13,6 @@
       ],
       "rolls": 1
     }
-  ]
+  ],
+  "random_sequence": "fabric-data-gen-api-v1-testmod:custom_sequence"
 }

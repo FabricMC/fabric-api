@@ -522,7 +522,8 @@ public class DataGeneratorTestEntrypoint implements DataGeneratorEntrypoint {
 		public void generate() {
 			// Same condition twice to test recursive condition adding
 			withConditions(ALWAYS_LOADED).withConditions(ResourceConditions.not(NEVER_LOADED)).dropWhenSilkTouch(SIMPLE_BLOCK);
-			add(BLOCK_WITHOUT_ITEM, createSingleItemTable(SIMPLE_BLOCK));
+			add(BLOCK_WITHOUT_ITEM, createSingleItemTable(SIMPLE_BLOCK)
+					.setRandomSequence(Identifier.fromNamespaceAndPath(MOD_ID, "custom_sequence")));
 
 			excludeFromStrictValidation(BLOCK_WITHOUT_LOOT_TABLE);
 		}

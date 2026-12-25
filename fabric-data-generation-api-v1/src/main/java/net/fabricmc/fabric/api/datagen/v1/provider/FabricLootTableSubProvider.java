@@ -33,6 +33,9 @@ import net.fabricmc.fabric.impl.datagen.FabricDataGenHelper;
 /**
  * A base interface for Loot table providers. You should not implement this class directly.
  *
+ * <p>Generated loot tables use their own ID as the random sequence unless you specify one with
+ * {@link LootTable.Builder#setRandomSequence}.
+ *
  * <p>{@link FabricBlockLootSubProvider} provides additional features specific to block drop loot tables.
  *
  * <p>Use {@link SimpleFabricLootTableSubProvider} for a simple abstract class that you can implement to handle standard loot table functions.

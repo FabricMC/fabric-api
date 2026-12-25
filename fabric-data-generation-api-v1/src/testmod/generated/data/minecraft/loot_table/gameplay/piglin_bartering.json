@@ -15,5 +15,6 @@
       ],
       "rolls": 1
     }
-  ]
+  ],
+  "random_sequence": "minecraft:gameplay/piglin_bartering"
 }

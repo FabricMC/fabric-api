@@ -26,6 +26,7 @@ import java.util.concurrent.CompletableFuture;
 import com.google.common.collect.Maps;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
 
 import net.minecraft.core.HolderLookup;
@@ -72,6 +73,7 @@ public final class FabricLootTableProviderImpl {
 
 			for (Map.Entry<Identifier, LootTable> entry : builders.entrySet()) {
 				JsonObject tableJson = (JsonObject) LootTable.DIRECT_CODEC.encodeStart(ops, entry.getValue()).getOrThrow(IllegalStateException::new);
+				tableJson.asMap().putIfAbsent("random_sequence", new JsonPrimitive(entry.getKey().toString()));
 				FabricDataGenHelper.addConditions(tableJson, conditionMap.remove(entry.getKey()));
 				futures.add(DataProvider.saveStable(cache, tableJson, getOutputPath(packOutput, entry.getKey())));
 			}
