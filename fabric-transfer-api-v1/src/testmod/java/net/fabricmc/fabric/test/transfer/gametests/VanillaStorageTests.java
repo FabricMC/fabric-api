@@ -23,6 +23,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.vehicle.boat.ChestBoat;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -41,8 +44,11 @@ import net.minecraft.world.level.block.entity.ShelfBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
@@ -53,6 +59,40 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.test.transfer.mixin.AbstractFurnaceBlockEntityAccessor;
 
 public class VanillaStorageTests {
+	@GameTest
+	public void testChestMinecartStorage(GameTestHelper helper) {
+		MinecartChest cart = helper.spawn(EntityTypes.CHEST_MINECART, 1, 1, 1);
+		Storage<ItemVariant> storage = ItemStorage.ENTITY.find(cart, null);
+		helper.assertTrue(storage != null, "Chest minecart should expose its inventory");
+		ItemVariant diamond = ItemVariant.of(Items.DIAMOND);
+
+		try (Transaction tx = Transaction.openOuter()) {
+			helper.assertValueEqual(storage.insert(diamond, 2, tx), 2L, "Diamonds inserted");
+			tx.commit();
+		}
+
+		helper.assertValueEqual(StorageUtil.simulateExtract(storage, diamond, 1, null), 1L, "Diamonds available to extract");
+		helper.assertValueEqual(cart.countItem(Items.DIAMOND), 2, "Diamonds left after simulated extraction");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void testSidedEntityStorage(GameTestHelper helper) {
+		ChestBoat boat = helper.spawn(EntityTypes.OAK_CHEST_BOAT, 1, 1, 1);
+		ItemVariant diamond = ItemVariant.of(Items.DIAMOND);
+		Storage<ItemVariant> bottom = ItemStorage.ENTITY.find(boat, Direction.DOWN);
+		Storage<ItemVariant> top = ItemStorage.ENTITY.find(boat, Direction.UP);
+		helper.assertTrue(bottom != null && top != null, "Both sides should expose item storage");
+		helper.assertValueEqual(StorageUtil.simulateInsert(bottom, diamond, 1, null), 0L, "Diamonds accepted from below");
+		helper.assertValueEqual(StorageUtil.simulateInsert(top, diamond, 1, null), 1L, "Diamonds accepted from above");
+
+		Storage<FluidVariant> water = FluidStorage.ENTITY.find(boat, Direction.UP);
+		helper.assertTrue(water != null, "Water should be available from above");
+		helper.assertValueEqual(StorageUtil.simulateExtract(water, FluidVariant.of(Fluids.WATER), 1, null), 1L, "Droplets available");
+		helper.assertTrue(FluidStorage.ENTITY.find(boat, Direction.DOWN) == null, "Water should be unavailable from below");
+		helper.succeed();
+	}
+
 	/**
 	 * Regression test for https://github.com/FabricMC/fabric/issues/1972.
 	 * Ensures that furnace cook time is only reset when extraction is actually committed.

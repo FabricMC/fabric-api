@@ -26,6 +26,7 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.WorldlyContainerHolder;
 
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
+import net.fabricmc.fabric.api.lookup.v1.entity.EntityApiLookup;
 import net.fabricmc.fabric.api.lookup.v1.item.ItemApiLookup;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
@@ -72,6 +73,18 @@ public final class ItemStorage {
 	 */
 	public static final BlockApiLookup<Storage<ItemVariant>, @Nullable Direction> SIDED =
 			BlockApiLookup.get(Identifier.fromNamespaceAndPath("fabric", "sided_item_storage"), Storage.asClass(), Direction.class);
+
+	/**
+	 * Access to item storage on an entity. Pass the side to access, or {@code null} to ignore side restrictions.
+	 *
+	 * <p>A fallback provider wraps entities that implement {@link Container}, such as chest boats and hopper minecarts,
+	 * with {@link ContainerStorage#of}. To block access from a particular side, return {@link Storage#empty()}
+	 * from your provider. Returning {@code null} allows the fallback to run.
+	 *
+	 * <p>Only modify the storage on the logical server. Vanilla hoppers, droppers and crafters do not use this lookup.
+	 */
+	public static final EntityApiLookup<Storage<ItemVariant>, @Nullable Direction> ENTITY =
+			EntityApiLookup.get(Identifier.fromNamespaceAndPath("fabric", "entity_item_storage"), Storage.asClass(), Direction.class);
 
 	/**
 	 * Item access to item variant storages.

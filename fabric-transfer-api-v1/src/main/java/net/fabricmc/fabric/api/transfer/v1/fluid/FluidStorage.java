@@ -24,6 +24,7 @@ import net.minecraft.world.item.Item;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
+import net.fabricmc.fabric.api.lookup.v1.entity.EntityApiLookup;
 import net.fabricmc.fabric.api.lookup.v1.item.ItemApiLookup;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.EmptyItemFluidStorage;
@@ -54,6 +55,15 @@ public final class FluidStorage {
 	 */
 	public static final BlockApiLookup<Storage<FluidVariant>, @Nullable Direction> SIDED =
 			BlockApiLookup.get(Identifier.fromNamespaceAndPath("fabric", "sided_fluid_storage"), Storage.asClass(), Direction.class);
+
+	/**
+	 * Access to fluid storage on an entity. Pass the side to access, or {@code null} to ignore side restrictions.
+	 * Fluid amounts are expressed in {@linkplain FluidConstants droplets}.
+	 *
+	 * <p>Only modify the storage on the logical server.
+	 */
+	public static final EntityApiLookup<Storage<FluidVariant>, @Nullable Direction> ENTITY =
+			EntityApiLookup.get(Identifier.fromNamespaceAndPath("fabric", "entity_fluid_storage"), Storage.asClass(), Direction.class);
 
 	/**
 	 * Item access to fluid variant storages.

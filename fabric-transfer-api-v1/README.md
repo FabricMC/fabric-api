@@ -37,12 +37,17 @@ ignoring the additional components.
 
 ## Item transfer
 A `Storage<ItemVariant>` is any object that can store items.
-Instances can be accessed through the API lookup defined in [`ItemStorage`](src/main/java/net/fabricmc/fabric/api/transfer/v1/item/ItemStorage.java).
+Instances can be accessed through the API lookups defined in [`ItemStorage`](src/main/java/net/fabricmc/fabric/api/transfer/v1/item/ItemStorage.java).
 
-The lookup already provides compatibility with vanilla inventories, however it may sometimes be interesting to use
-[`InventoryStorage`](src/main/java/net/fabricmc/fabric/api/transfer/v1/item/InventoryStorage.java) or
-[`PlayerInventoryStorage`](src/main/java/net/fabricmc/fabric/api/transfer/v1/item/PlayerInventoryStorage.java) when interaction with
-`Inventory`-based APIs is required.
+For direct access to a vanilla inventory, use
+[`ContainerStorage`](src/main/java/net/fabricmc/fabric/api/transfer/v1/item/ContainerStorage.java) or
+[`PlayerInventoryStorage`](src/main/java/net/fabricmc/fabric/api/transfer/v1/item/PlayerInventoryStorage.java).
+
+## Entity storage
+Use `ItemStorage.ENTITY.find(entity, side)` or `FluidStorage.ENTITY.find(entity, side)` to look up storage on an entity.
+Pass `null` for the side to query the full storage. Both lookups return `null` if no storage is available.
+Entities that implement `Container`, such as chest minecarts, expose their items automatically.
+Mods can register a provider for a specific entity type with `registerForType`.
 
 ## `ContainerItemContext`
 [`ContainerItemContext`](src/main/java/net/fabricmc/fabric/api/transfer/v1/context/ContainerItemContext.java) is a context designed for `ItemApiLookup` queries
