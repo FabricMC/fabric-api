@@ -31,9 +31,11 @@ import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
 import net.minecraft.network.protocol.game.ServerboundPickItemFromEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
@@ -83,11 +85,18 @@ abstract class ServerGamePacketListenerImplMixin {
 	@Inject(method = "handleInteract", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;getItemInHand(Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;"), cancellable = true)
 	public void handleInteract(ServerboundInteractPacket packet, CallbackInfo info, @Local(name = "target") Entity target) {
 		Level level = player.level();
+		InteractionHand hand = packet.hand();
+		// The callback may replace or consume the held item.
+		SwingAnimation swingAnimation = player.getItemInHand(hand).getInteractAnimation();
 
 		EntityHitResult hitResult = new EntityHitResult(target, packet.location().add(target.getX(), target.getY(), target.getZ()));
-		InteractionResult result = UseEntityCallback.EVENT.invoker().interact(player, level, packet.hand(), target, hitResult);
+		InteractionResult result = UseEntityCallback.EVENT.invoker().interact(player, level, hand, target, hitResult);
 
 		if (result != InteractionResult.PASS) {
+			if (result instanceof InteractionResult.Success success && success.shouldSwing()) {
+				player.swingAndResetAttackStrength(hand, swingAnimation, success.swingSource() != InteractionResult.SwingSource.PREDICTED);
+			}
+
 			info.cancel();
 		}
 	}
