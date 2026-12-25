@@ -309,6 +309,9 @@ public class TransferApiImpl implements ModInitializer {
 			return containerToWrap != null ? ContainerStorage.of(containerToWrap, direction) : null;
 		});
 
+		ItemStorage.ENTITY.registerFallback((entity, direction) ->
+				entity instanceof Container container ? ContainerStorage.of(container, direction) : null);
+
 		ItemStorage.ITEM.registerForItems(
 				(itemStack, context) -> new ItemContainerContentsStorage(context, 27),
 				Items.SHULKER_BOX

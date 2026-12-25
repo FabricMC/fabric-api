@@ -19,6 +19,7 @@ package net.fabricmc.fabric.test.transfer.ingame;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.LongArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -73,6 +75,11 @@ public class TransferTestInitializer implements ModInitializer {
 		ItemStorage.SIDED.registerForBlocks((level, pos, state, be, direction) -> TrashingStorage.ITEM, Blocks.OBSIDIAN);
 		// And diamond ore blocks are an infinite source of diamonds! Yay!
 		ItemStorage.SIDED.registerForBlocks((level, pos, state, be, direction) -> CreativeStorage.DIAMONDS, Blocks.DIAMOND_ORE);
+
+		ItemStorage.ENTITY.registerForType((boat, side) -> side == Direction.DOWN ? Storage.empty() : null,
+				EntityTypes.OAK_CHEST_BOAT);
+		FluidStorage.ENTITY.registerForType((boat, side) -> side == Direction.DOWN ? null : CreativeStorage.WATER,
+				EntityTypes.OAK_CHEST_BOAT);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			dispatcher.register(
