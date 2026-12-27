@@ -148,6 +148,39 @@ public class ServerMobEffectsGameTest {
 		obj.contextRef = null;
 	}
 
+	// Regression test for https://github.com/FabricMC/fabric-api/issues/5769
+	// An effect kept by ALLOW_EARLY_REMOVE during removeAllEffects must behave as if it was never removed:
+	// it stays active and neither BEFORE_REMOVE nor AFTER_REMOVE should fire for it.
+	@GameTest
+	public void removeAllEffectsKeepsCancelledEffect(GameTestHelper context) {
+		var obj = new Object() { // Scoped events at home
+			GameTestHelper contextRef = context;
+		};
+		ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effectInstance, entity, ctx) -> {
+			if (ctx.isFromCommand()) return true;
+			return !(effectInstance.is(MobEffects.BLINDNESS) && isThisThePlayer(entity));
+		});
+		ServerMobEffectEvents.BEFORE_REMOVE.register((effectInstance, entity, ctx) -> {
+			if (!isThisThePlayer(entity) || obj.contextRef == null) return;
+			obj.contextRef.assertFalse(effectInstance.is(MobEffects.BLINDNESS), "BEFORE_REMOVE mustn't fire for an effect kept by ALLOW_EARLY_REMOVE");
+		});
+		ServerMobEffectEvents.AFTER_REMOVE.register((effectInstance, entity, ctx) -> {
+			if (!isThisThePlayer(entity) || obj.contextRef == null) return;
+			obj.contextRef.assertFalse(effectInstance.is(MobEffects.BLINDNESS), "AFTER_REMOVE mustn't fire for an effect kept by ALLOW_EARLY_REMOVE");
+		});
+
+		Player thePlayer = summonThePlayer(context);
+		thePlayer.addEffect(createEffect(MobEffects.WEAVING));
+		thePlayer.addEffect(createEffect(MobEffects.BLINDNESS));
+		useItem(thePlayer); // drinking milk clears every effect
+
+		context.assertFalse(thePlayer.isUsingItem(), "The Player mustn't be using an item at this point; this is a bug with the test");
+		context.assertFalse(thePlayer.hasEffect(MobEffects.WEAVING), "The Player mustn't have weaving as it should have been cleared after drinking milk");
+		context.assertTrue(thePlayer.hasEffect(MobEffects.BLINDNESS), "The Player must still have blindness after drinking milk");
+		context.succeed();
+		obj.contextRef = null;
+	}
+
 	private static Salmon summonTheSalmon(GameTestHelper context) {
 		Salmon theSalmon = context.spawnWithNoFreeWill(EntityTypes.SALMON, context.relativeVec(new Vec3(0.0, 1.0, 0.0)));
 		theSalmon.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.POTATO));

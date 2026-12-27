@@ -16,7 +16,9 @@
 
 package net.fabricmc.fabric.mixin.entity.event.effect;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -111,23 +113,35 @@ abstract class LivingEntityMixin extends Entity {
 					target = "Ljava/util/Map;clear()V"
 			)
 	)
-	private void allowRemoveAllEffects(Map<Holder<MobEffect>, MobEffectInstance> instance, Operation<Void> original) {
+	private void allowRemoveAllEffects(Map<Holder<MobEffect>, MobEffectInstance> instance, Operation<Void> original, @Local Map<Holder<MobEffect>, MobEffectInstance> copy) {
 		if (this.isClient()) {
 			return;
 		}
 
+		// Query the event while the effects are still present, so listeners see the real active effects.
+		// Effects that must stay are kept out of both the map and the copy that onEffectsRemoved reports,
+		// otherwise the client is told they were removed and AFTER_REMOVE fires for them.
 		Set<Map.Entry<Holder<MobEffect>, MobEffectInstance>> effectEntries = Set.copyOf(instance.entrySet());
-		original.call(instance);
+		List<Map.Entry<Holder<MobEffect>, MobEffectInstance>> retained = new ArrayList<>();
 
 		for (Map.Entry<Holder<MobEffect>, MobEffectInstance> entry : effectEntries) {
-			Holder<MobEffect> effect = entry.getKey();
 			MobEffectInstance effectInstance = entry.getValue();
 			boolean cannotRemove = !ServerMobEffectEvents.ALLOW_EARLY_REMOVE.invoker()
 					.allowEarlyRemove(effectInstance, this.self(), MobEffectUtil.getCommandContext());
 
 			if (cannotRemove) {
-				instance.put(effect, effectInstance);
+				retained.add(entry);
+			} else {
+				ServerMobEffectEvents.BEFORE_REMOVE.invoker()
+						.beforeRemove(effectInstance, this.self(), MobEffectUtil.getCommandContext());
 			}
+		}
+
+		original.call(instance);
+
+		for (Map.Entry<Holder<MobEffect>, MobEffectInstance> entry : retained) {
+			instance.put(entry.getKey(), entry.getValue());
+			copy.remove(entry.getKey());
 		}
 	}
 
@@ -186,24 +200,6 @@ abstract class LivingEntityMixin extends Entity {
 
 		ServerMobEffectEvents.BEFORE_REMOVE.invoker()
 				.beforeRemove(effect, this.self(), MobEffectUtil.getCommandContext());
-	}
-
-	@Inject(
-			method = "removeAllEffects",
-			at = @At(
-					value = "NEW",
-					target = "(Ljava/util/Map;)Ljava/util/HashMap;"
-			)
-	)
-	private void beforeRemoveAllEffects(CallbackInfoReturnable<Boolean> cir) {
-		if (this.isClient()) {
-			return;
-		}
-
-		for (MobEffectInstance effectInstance : (this.self()).getActiveEffects()) {
-			ServerMobEffectEvents.BEFORE_REMOVE.invoker()
-					.beforeRemove(effectInstance, this.self(), MobEffectUtil.getCommandContext());
-		}
 	}
 
 	@Inject(
