@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package net.fabricmc.fabric.mixin.registry.sync;
+package net.fabricmc.fabric.mixin.registry;
 
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;

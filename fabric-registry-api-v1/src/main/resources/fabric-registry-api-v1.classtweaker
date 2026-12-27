@@ -1,0 +1,10 @@
+classTweaker	v1	official
+accessible	field	net/minecraft/core/registries/BuiltInRegistries	BUILDER	Lnet/minecraft/core/registries/BuiltinRegistryBuilder;
+accessible	field	net/minecraft/client/core/registries/BuiltInClientRegistries	BUILDER	Lnet/minecraft/core/registries/BuiltinRegistryBuilder;
+accessible	field	net/minecraft/core/registries/BuiltinRegistryBuilder	registry	Lnet/minecraft/core/WritableRegistry;
+accessible	method	net/minecraft/core/registries/BuiltinRegistryBuilder	createContents	()V
+accessible	method	net/minecraft/core/registries/BuiltinRegistryBuilder	freeze	()V
+accessible	method	net/minecraft/core/registries/BuiltinRegistryBuilder	validate	(Lnet/minecraft/core/Registry;)V
+accessible	method	net/minecraft/core/Holder$Reference	bindValue	(Ljava/lang/Object;)V
+accessible field net/minecraft/resources/RegistryLoadTask registry Lnet/minecraft/core/WritableRegistry;
+transitive-inject-interface	net/minecraft/core/Registry	net/fabricmc/fabric/api/registry/v1/FabricRegistry

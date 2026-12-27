@@ -5,6 +5,7 @@ plugins {
 fabricApiModule {
 	moduleDependencies(
 		'fabric-api-base',
+		'fabric-registry-api-v1',
 		'fabric-resource-loader-v1'
 	)
 

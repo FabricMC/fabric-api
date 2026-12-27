@@ -16,7 +16,6 @@
 
 package net.fabricmc.fabric.impl.registry.sync;
 
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -27,54 +26,25 @@ import net.minecraft.resources.ResourceKey;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistryView;
 import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 
-public final class DynamicRegistryViewImpl implements DynamicRegistryView {
-	private final Map<ResourceKey<? extends Registry<?>>, Registry<?>> registries;
-
-	public DynamicRegistryViewImpl(Map<ResourceKey<? extends Registry<?>>, Registry<?>> registries) {
-		this.registries = registries;
-	}
-
+@SuppressWarnings("deprecation")
+public record LegacyDynamicRegistryView(net.fabricmc.fabric.api.registry.v1.DynamicRegistryView delegate) implements DynamicRegistryView {
 	@Override
 	public RegistryAccess asRegistryAccess() {
-		return new RegistryAccess.Frozen() {
-			@SuppressWarnings("unchecked")
-			public <T> Optional<Registry<T>> lookup(ResourceKey<? extends Registry<? extends T>> key) {
-				return Optional.ofNullable((Registry<T>) DynamicRegistryViewImpl.this.registries.get(key));
-			}
-
-			public Stream<RegistryEntry<?>> registries() {
-				return DynamicRegistryViewImpl.this.stream()
-						.map(this::entry);
-			}
-
-			private <T> RegistryEntry<T> entry(Registry<T> registry) {
-				return new RegistryEntry<>(registry.key(), registry);
-			}
-
-			public Frozen freeze() {
-				return this;
-			}
-		};
+		return delegate.asRegistryAccess();
 	}
 
 	@Override
 	public Stream<Registry<?>> stream() {
-		return this.registries.values().stream();
+		return delegate.stream();
 	}
 
 	@Override
-	@SuppressWarnings("unchecked")
 	public <T> Optional<Registry<T>> getOptional(ResourceKey<? extends Registry<? extends T>> registryRef) {
-		return Optional.ofNullable((Registry<T>) this.registries.get(registryRef));
+		return delegate.getOptional(registryRef);
 	}
 
 	@Override
-	@SuppressWarnings("unchecked")
 	public <T> void registerEntryAdded(ResourceKey<? extends Registry<? extends T>> registryRef, RegistryEntryAddedCallback<T> callback) {
-		Registry<T> registry = (Registry<T>) this.registries.get(registryRef);
-
-		if (registry != null) {
-			RegistryEntryAddedCallback.event(registry).register(callback);
-		}
+		delegate.<T>getOptional(registryRef).ifPresent(registry -> RegistryEntryAddedCallback.event(registry).register(callback));
 	}
 }

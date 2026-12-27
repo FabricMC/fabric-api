@@ -28,8 +28,8 @@ import net.minecraft.tags.TagKey;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
-import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
-import net.fabricmc.fabric.api.event.registry.DynamicRegistryView;
+import net.fabricmc.fabric.api.registry.v1.DynamicRegistryView;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 
 public final class CustomDynamicRegistryTest implements ModInitializer {
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -61,7 +61,7 @@ public final class CustomDynamicRegistryTest implements ModInitializer {
 		DynamicRegistries.registerSynced(TEST_EMPTY_SYNCED_DYNAMIC_REGISTRY_KEY, TestDynamicObject.CODEC, DynamicRegistries.SyncOption.SKIP_WHEN_EMPTY);
 		DynamicRegistries.registerReloadable(TEST_RELOADABLE, TestDynamicObject.CODEC);
 
-		DynamicRegistrySetupCallback.EVENT.register(registryView -> {
+		RegistryEvents.DYNAMIC_REGISTRY_SETUP.register(registryView -> {
 			addListenerForDynamic(registryView, TEST_DYNAMIC_REGISTRY_KEY);
 			addListenerForDynamic(registryView, TEST_SYNCED_1_DYNAMIC_REGISTRY_KEY);
 			addListenerForDynamic(registryView, TEST_SYNCED_2_DYNAMIC_REGISTRY_KEY);
@@ -83,8 +83,8 @@ public final class CustomDynamicRegistryTest implements ModInitializer {
 	}
 
 	private static void addListenerForDynamic(DynamicRegistryView registryView, ResourceKey<? extends Registry<?>> key) {
-		registryView.registerEntryAdded(key, (rawId, id, object) -> {
-			LOGGER.info("Loaded entry of {}: {} = {}", key, id, object);
+		registryView.registerEntryAdded(key, entry -> {
+			LOGGER.info("Loaded entry of {}: {} = {}", key, entry.key().identifier(), entry.value());
 		});
 	}
 }

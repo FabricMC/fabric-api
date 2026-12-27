@@ -6,6 +6,7 @@
   "environment": "*",
   "license": "Apache-2.0",
   "depends": {
+    "fabric-registry-api-v1": "*",
     "fabric-tag-api-v1": "*"
   },
   "entrypoints": {

@@ -27,7 +27,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.registry.v0.FabricClientRegistryBuilder;
+import net.fabricmc.fabric.api.client.registry.v1.FabricClientRegistryBuilder;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;

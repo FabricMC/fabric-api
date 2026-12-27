@@ -39,11 +39,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.thread.BlockableEventLoop;
 
-import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
-import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
+import net.fabricmc.fabric.api.registry.v1.FabricRegistryBuilder;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttribute;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder;
 import net.fabricmc.fabric.impl.client.registry.sync.ClientRegistrySyncHandler;
-import net.fabricmc.fabric.impl.registry.sync.RegistryAttributeImpl;
+import net.fabricmc.fabric.impl.registry.RegistryAttributeImpl;
 import net.fabricmc.fabric.impl.registry.sync.RemapException;
 import net.fabricmc.fabric.impl.registry.sync.RemappableRegistry;
 import net.fabricmc.fabric.impl.registry.sync.packet.RegistrySyncPayload;

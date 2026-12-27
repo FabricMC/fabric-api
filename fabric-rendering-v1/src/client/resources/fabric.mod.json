@@ -24,7 +24,8 @@
   "depends": {
     "fabricloader": ">=0.20.0",
     "fabric-api-base": "*",
-    "fabric-lifecycle-events-v1": "*"
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-registry-api-v1": "*"
   },
   "description": "Hooks and registries for rendering-related things.",
   "mixins": [

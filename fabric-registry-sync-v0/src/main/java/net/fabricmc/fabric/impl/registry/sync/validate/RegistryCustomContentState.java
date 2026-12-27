@@ -49,8 +49,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
-import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttribute;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder;
 
 public record RegistryCustomContentState(Map<Identifier, List<Identifier>> entries, Status status) {
 	private static final Logger LOGGER = LogUtils.getLogger();

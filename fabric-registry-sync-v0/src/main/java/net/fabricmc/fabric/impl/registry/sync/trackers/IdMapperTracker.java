@@ -19,34 +19,39 @@ package net.fabricmc.fabric.impl.registry.sync.trackers;
 import java.util.HashMap;
 import java.util.Map;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.IdMapper;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 
-import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.event.registry.RegistryIdRemapCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 import net.fabricmc.fabric.impl.registry.sync.RemovableIdMapper;
 
-public class IdMapperTracker<V, OV> implements RegistryEntryAddedCallback<V>, RegistryIdRemapCallback<V> {
+public class IdMapperTracker<V, OV> implements RegistryEvents.EntryAdded<V>, RegistryIdRemapCallback<V> {
+	private final Registry<V> registry;
 	private final String name;
 	private final IdMapper<OV> mappers;
 	private Map<Identifier, OV> removedMapperCache = new HashMap<>();
 
-	private IdMapperTracker(String name, IdMapper<OV> mappers) {
+	private IdMapperTracker(Registry<V> registry, String name, IdMapper<OV> mappers) {
+		this.registry = registry;
 		this.name = name;
 		this.mappers = mappers;
 	}
 
 	public static <V, OV> void register(Registry<V> registry, String name, IdMapper<OV> mappers) {
-		IdMapperTracker<V, OV> updater = new IdMapperTracker<>(name, mappers);
-		RegistryEntryAddedCallback.event(registry).register(updater);
+		IdMapperTracker<V, OV> updater = new IdMapperTracker<>(registry, name, mappers);
+		RegistryEvents.entryAdded(registry).register(updater);
 		RegistryIdRemapCallback.event(registry).register(updater);
 	}
 
 	@Override
-	public void onEntryAdded(int rawId, Identifier id, V object) {
+	public void onEntryAdded(Holder.Reference<V> entry) {
+		Identifier id = entry.key().identifier();
+
 		if (removedMapperCache.containsKey(id)) {
-			mappers.addMapping(removedMapperCache.get(id), rawId);
+			mappers.addMapping(removedMapperCache.get(id), registry.getId(entry.value()));
 		}
 	}
 

@@ -28,33 +28,38 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 
-import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.event.registry.RegistryIdRemapCallback;
+import net.fabricmc.fabric.api.registry.v1.RegistryEvents;
 
-public class Int2ObjectMapTracker<V, OV> implements RegistryEntryAddedCallback<V>, RegistryIdRemapCallback<V> {
+public class Int2ObjectMapTracker<V, OV> implements RegistryEvents.EntryAdded<V>, RegistryIdRemapCallback<V> {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Int2ObjectMapTracker.class);
+	private final Registry<V> registry;
 	private final String name;
 	private final Int2ObjectMap<OV> mappers;
 	private Map<Identifier, OV> removedMapperCache = new HashMap<>();
 
-	private Int2ObjectMapTracker(String name, Int2ObjectMap<OV> mappers) {
+	private Int2ObjectMapTracker(Registry<V> registry, String name, Int2ObjectMap<OV> mappers) {
+		this.registry = registry;
 		this.name = name;
 		this.mappers = mappers;
 	}
 
 	public static <V, OV> void register(Registry<V> registry, String name, Int2ObjectMap<OV> mappers) {
-		Int2ObjectMapTracker<V, OV> updater = new Int2ObjectMapTracker<>(name, mappers);
-		RegistryEntryAddedCallback.event(registry).register(updater);
+		Int2ObjectMapTracker<V, OV> updater = new Int2ObjectMapTracker<>(registry, name, mappers);
+		RegistryEvents.entryAdded(registry).register(updater);
 		RegistryIdRemapCallback.event(registry).register(updater);
 	}
 
 	@Override
-	public void onEntryAdded(int rawId, Identifier id, V object) {
+	public void onEntryAdded(Holder.Reference<V> entry) {
+		Identifier id = entry.key().identifier();
+
 		if (removedMapperCache.containsKey(id)) {
-			mappers.put(rawId, removedMapperCache.get(id));
+			mappers.put(registry.getId(entry.value()), removedMapperCache.get(id));
 		}
 	}
 

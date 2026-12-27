@@ -33,7 +33,10 @@ import net.minecraft.resources.ResourceKey;
  * the combined registry manager, and each layer holds different registries. For example, the biome
  * registry is not loaded in the {@link net.minecraft.server.RegistryLayer#DIMENSIONS}
  * layer.
+ *
+ * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.DynamicRegistryView} instead.
  */
+@Deprecated
 @ApiStatus.NonExtendable
 public interface DynamicRegistryView {
 	/**

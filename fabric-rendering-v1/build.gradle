@@ -9,6 +9,7 @@ loom {
 fabricApiModule {
 	moduleDependencies(
 		':fabric-api-base',
+		':fabric-registry-api-v1',
 		':fabric-transitive-access-wideners-v1',
 		':fabric-lifecycle-events-v1'
 	)

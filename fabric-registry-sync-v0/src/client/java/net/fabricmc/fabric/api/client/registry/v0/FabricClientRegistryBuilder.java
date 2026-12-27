@@ -16,22 +16,15 @@
 
 package net.fabricmc.fabric.api.client.registry.v0;
 
-import java.util.EnumSet;
-
-import com.mojang.serialization.Lifecycle;
-
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
-import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.core.DefaultedMappedRegistry;
 import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
+import net.fabricmc.fabric.impl.registry.sync.RegistryAttributeImpl;
 
 /// Used to create custom client registries, with specified registry attributes.
 ///
@@ -47,10 +40,12 @@ import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
 ///  Registry.register(registry, Identifier.fromNamespaceAndPath("modid", "example"), "example");
 /// ```
 ///
-/// Registry keys must use [ClientRegistries#ROOT_REGISTRY_NAME] as their root.
+/// Registry keys must use [net.minecraft.client.core.registries.ClientRegistries#ROOT_REGISTRY_NAME] as their root.
 ///
 /// @param <T> The type stored in the Registry
 /// @param <R> The registry type
+/// @deprecated Use [net.fabricmc.fabric.api.client.registry.v1.FabricClientRegistryBuilder] instead.
+@Deprecated
 public final class FabricClientRegistryBuilder<T, R extends WritableRegistry<T>> {
 	/// Create a new [FabricClientRegistryBuilder], the registry has the [RegistryAttribute#MODDED] attribute by default.
 	///
@@ -60,7 +55,7 @@ public final class FabricClientRegistryBuilder<T, R extends WritableRegistry<T>>
 	/// @return An instance of FabricClientRegistryBuilder
 	/// @throws IllegalArgumentException if the registry key does not use the client registry root
 	public static <T, R extends WritableRegistry<T>> FabricClientRegistryBuilder<T, R> from(R registry) {
-		return new FabricClientRegistryBuilder<>(registry);
+		return new FabricClientRegistryBuilder<>(net.fabricmc.fabric.api.client.registry.v1.FabricClientRegistryBuilder.from(registry));
 	}
 
 	/// Create a new [FabricClientRegistryBuilder] using a [MappedRegistry], the registry has the [RegistryAttribute#MODDED] attribute by default.
@@ -70,7 +65,7 @@ public final class FabricClientRegistryBuilder<T, R extends WritableRegistry<T>>
 	/// @return An instance of FabricClientRegistryBuilder
 	/// @throws IllegalArgumentException if the registry key does not use the client registry root
 	public static <T> FabricClientRegistryBuilder<T, MappedRegistry<T>> create(ResourceKey<Registry<T>> key) {
-		return from(new MappedRegistry<>(key, Lifecycle.stable(), false));
+		return new FabricClientRegistryBuilder<>(net.fabricmc.fabric.api.client.registry.v1.FabricClientRegistryBuilder.create(key));
 	}
 
 	/// Create a new [FabricClientRegistryBuilder] using a [net.minecraft.core.DefaultedRegistry], the registry has the [RegistryAttribute#MODDED] attribute by default.
@@ -81,19 +76,13 @@ public final class FabricClientRegistryBuilder<T, R extends WritableRegistry<T>>
 	/// @return An instance of FabricClientRegistryBuilder
 	/// @throws IllegalArgumentException if the registry key does not use the client registry root
 	public static <T> FabricClientRegistryBuilder<T, DefaultedMappedRegistry<T>> createDefaulted(ResourceKey<Registry<T>> key, Identifier defaultId) {
-		return from(new DefaultedMappedRegistry<>(defaultId.toString(), key, Lifecycle.stable(), false));
+		return new FabricClientRegistryBuilder<>(net.fabricmc.fabric.api.client.registry.v1.FabricClientRegistryBuilder.createDefaulted(key, defaultId));
 	}
 
-	private final R registry;
-	private final EnumSet<RegistryAttribute> attributes = EnumSet.noneOf(RegistryAttribute.class);
+	private final net.fabricmc.fabric.api.client.registry.v1.FabricClientRegistryBuilder<T, R> delegate;
 
-	private FabricClientRegistryBuilder(R registry) {
-		if (!registry.key().registry().equals(ClientRegistries.ROOT_REGISTRY_NAME)) {
-			throw new IllegalArgumentException("Client registry key must use " + ClientRegistries.ROOT_REGISTRY_NAME + " as its root: " + registry.key());
-		}
-
-		this.registry = registry;
-		attribute(RegistryAttribute.MODDED);
+	private FabricClientRegistryBuilder(net.fabricmc.fabric.api.client.registry.v1.FabricClientRegistryBuilder<T, R> delegate) {
+		this.delegate = delegate;
 	}
 
 	/// Add a [RegistryAttribute] to the registry.
@@ -103,7 +92,7 @@ public final class FabricClientRegistryBuilder<T, R extends WritableRegistry<T>>
 	/// @param attribute the [RegistryAttribute] to add to the registry
 	/// @return the instance of [FabricClientRegistryBuilder]
 	public FabricClientRegistryBuilder<T, R> attribute(RegistryAttribute attribute) {
-		attributes.add(attribute);
+		delegate.attribute(RegistryAttributeImpl.unwrap(attribute));
 		return this;
 	}
 
@@ -111,15 +100,6 @@ public final class FabricClientRegistryBuilder<T, R extends WritableRegistry<T>>
 	/// @return the registry instance with the attributes applied
 	/// @throws IllegalArgumentException if an attribute other than [RegistryAttribute#MODDED] was added
 	public R buildAndRegister() {
-		final ResourceKey<?> key = registry.key();
-
-		for (RegistryAttribute attribute : attributes) {
-			RegistryAttributeHolder.get(key).addAttribute(attribute);
-		}
-
-		//noinspection unchecked
-		BuiltInClientRegistries.BUILDER.registry.register((ResourceKey<WritableRegistry<?>>) key, registry, RegistrationInfo.BUILT_IN);
-
-		return registry;
+		return delegate.buildAndRegister();
 	}
 }

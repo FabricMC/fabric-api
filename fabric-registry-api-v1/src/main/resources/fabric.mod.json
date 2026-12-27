@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "fabric-registry-api-v1",
+  "name": "Fabric Registry API (v1)",
+  "version": "${version}",
+  "environment": "*",
+  "license": "Apache-2.0",
+  "icon": "assets/fabric-registry-api-v1/icon.png",
+  "contact": {
+    "homepage": "https://fabricmc.net",
+    "irc": "irc://irc.esper.net:6667/fabric",
+    "discord": "https://discord.fabricmc.net",
+    "issues": "https://github.com/FabricMC/fabric-api/issues",
+    "sources": "https://github.com/FabricMC/fabric-api"
+  },
+  "authors": [
+    "FabricMC"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "fabric-api-base": "*"
+  },
+  "breaks": {
+    "fabric-registry-sync-v0": "<9.0.0"
+  },
+  "description": "Provides registry builders and events.",
+  "mixins": [
+    "fabric-registry-api-v1.mixins.json",
+    {
+      "config": "fabric-registry-api-v1.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "entrypoints": {
+    "main": [
+      "net.fabricmc.fabric.impl.registry.FabricRegistryApiInit"
+    ]
+  },
+  "accessWidener": "fabric-registry-api-v1.classtweaker",
+  "custom": {
+    "fabric-api:module-lifecycle": "stable"
+  }
+}

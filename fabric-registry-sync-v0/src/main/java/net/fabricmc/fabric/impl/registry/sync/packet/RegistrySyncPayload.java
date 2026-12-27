@@ -35,9 +35,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
-import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder;
-import net.fabricmc.fabric.impl.registry.sync.RegistryAttributeImpl;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttribute;
+import net.fabricmc.fabric.api.registry.v1.RegistryAttributeHolder;
+import net.fabricmc.fabric.impl.registry.RegistryAttributeImpl;
 
 /**
  * A more optimized method to sync registry ids to client.

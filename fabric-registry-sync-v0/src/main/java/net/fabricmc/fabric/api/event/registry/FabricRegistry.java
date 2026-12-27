@@ -25,9 +25,12 @@ import net.minecraft.resources.Identifier;
  * General-purpose Fabric-provided extensions for {@link Registry} objects.
  *
  * <p>Note: This interface is automatically implemented on all registries via Mixin and interface injection.</p>
+ *
+ * @deprecated Use {@link net.fabricmc.fabric.api.registry.v1.FabricRegistry} instead.
  */
+@Deprecated
 @ApiStatus.NonExtendable
-public interface FabricRegistry {
+public interface FabricRegistry extends net.fabricmc.fabric.api.registry.v1.FabricRegistry {
 	/**
 	 * Adds an alias for an entry in this registry. Once added, all queries to this registry that refer to the {@code old}
 	 * {@link Identifier} will be redirected towards {@code newId}. This is useful if a mod wants to change an ID without
@@ -35,7 +38,8 @@ public interface FabricRegistry {
 	 * @param old the {@link Identifier} that will become an alias for {@code newId}
 	 * @param newId the {@link Identifier} for which {@code old} will become an alias
 	 */
+	@Override
 	default void addAlias(Identifier old, Identifier newId) {
-		throw new UnsupportedOperationException("implemented via mixin");
+		net.fabricmc.fabric.api.registry.v1.FabricRegistry.super.addAlias(old, newId);
 	}
 }

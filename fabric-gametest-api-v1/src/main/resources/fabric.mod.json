@@ -23,7 +23,7 @@
   },
   "depends": {
     "fabricloader": ">=0.20.0",
-    "fabric-registry-sync-v0": "*",
+    "fabric-registry-api-v1": "*",
     "fabric-resource-loader-v1": "*"
   },
   "description": "Allows registration of custom game tests.",
