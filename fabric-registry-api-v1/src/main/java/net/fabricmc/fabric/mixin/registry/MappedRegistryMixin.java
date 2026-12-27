@@ -19,7 +19,6 @@ package net.fabricmc.fabric.mixin.registry;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,11 +51,6 @@ import net.fabricmc.fabric.impl.registry.ListenableRegistry;
 
 @Mixin(MappedRegistry.class)
 abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, ListenableRegistry<T>, FabricRegistry {
-	// Namespaces used by the vanilla game. "brigadier" is used by command argument type registry.
-	// While Realms use "realms" namespace, it is irrelevant for Registry Sync.
-	@Unique
-	private static final Set<String> VANILLA_NAMESPACES = Set.of("minecraft", "brigadier");
-
 	@Shadow
 	@Final
 	private Map<Identifier, Holder.Reference<T>> byLocation;
@@ -92,7 +86,7 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Listenable
 
 	@Unique
 	private void onChange(ResourceKey<T> resourceKey) {
-		if (!FabricRegistryApiInit.postBootstrap && VANILLA_NAMESPACES.contains(resourceKey.identifier().getNamespace())) {
+		if (!FabricRegistryApiInit.postBootstrap && resourceKey.identifier().getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) {
 			return;
 		}
 

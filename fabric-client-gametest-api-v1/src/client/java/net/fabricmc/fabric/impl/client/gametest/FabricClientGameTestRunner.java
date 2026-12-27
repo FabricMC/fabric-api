@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -28,6 +29,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.impl.client.gametest.context.ClientGameTestContextImpl;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
+import net.fabricmc.fabric.impl.client.gametest.util.ClientGameTestImpl;
 import net.fabricmc.fabric.impl.client.gametest.util.WindowHooks;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
@@ -41,7 +43,7 @@ public class FabricClientGameTestRunner {
 		// make the game think the window is focused
 		((WindowHooks) (Object) Minecraft.getInstance().getWindow()).fabric_focus();
 
-		List<EntrypointContainer<FabricClientGameTest>> gameTests = getTestToRun();
+		List<EntrypointContainer<FabricClientGameTest>> gameTests = getTestsToRun();
 
 		ThreadingImpl.runTestThread(() -> {
 			ClientGameTestContextImpl context = new ClientGameTestContextImpl();
@@ -50,6 +52,7 @@ public class FabricClientGameTestRunner {
 				currentlyRunningGameTest = gameTest;
 
 				try {
+					ClientGameTestImpl.LOGGER.info("Running client gametest {}", gameTest.getDefinition());
 					setupInitialGameTestState(context);
 					gameTest.getEntrypoint().runTest(context);
 					setupAndCheckFinalGameTestState(context);
@@ -60,7 +63,32 @@ public class FabricClientGameTestRunner {
 		});
 	}
 
-	private static List<EntrypointContainer<FabricClientGameTest>> getTestToRun() {
+	private static List<EntrypointContainer<FabricClientGameTest>> getTestsToRun() {
+		List<EntrypointContainer<FabricClientGameTest>> gameTests = getTestsForMods();
+		List<String> args = Arrays.asList(FabricLoader.getInstance().getLaunchArguments(true));
+		int index = args.indexOf("--filter");
+
+		if (index == -1) {
+			return gameTests;
+		}
+
+		if (index + 1 == args.size() || args.get(index + 1).isBlank()) {
+			throw new IllegalArgumentException("Expected a regular expression after --filter");
+		}
+
+		Pattern filter = Pattern.compile(args.get(index + 1));
+		List<EntrypointContainer<FabricClientGameTest>> matches = gameTests.stream()
+				.filter(test -> filter.matcher(test.getDefinition()).find())
+				.toList();
+
+		if (matches.isEmpty()) {
+			throw new IllegalArgumentException("No client gametests matched --filter " + filter);
+		}
+
+		return matches;
+	}
+
+	private static List<EntrypointContainer<FabricClientGameTest>> getTestsForMods() {
 		List<EntrypointContainer<FabricClientGameTest>> gameTests = FabricLoader.getInstance().getEntrypointContainers(ENTRYPOINT_KEY, FabricClientGameTest.class);
 		String filter = System.getProperty(TestSystemProperties.MOD_ID_FILTER_PROPERTY);
 
