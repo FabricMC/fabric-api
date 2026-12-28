@@ -34,6 +34,9 @@ import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import org.apache.commons.lang3.mutable.MutableBoolean;
+import org.apache.commons.lang3.mutable.MutableObject;
+
 public class ServerMobEffectsGameTest {
 	@GameTest
 	public void allowAdd(GameTestHelper context) {
@@ -69,6 +72,29 @@ public class ServerMobEffectsGameTest {
 		theSalmon.addEffect(createEffect(MobEffects.ABSORPTION));
 		context.succeed();
 		obj.contextRef = null;
+	}
+
+	@GameTest
+	public void cancelledBeforeRemoveAll(GameTestHelper context) {
+		var eventContext = new MutableBoolean(true);
+		try {
+			ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effectInstance, entity, ctx) ->
+					!(isThisTheSalmon(entity) && eventContext.booleanValue()));
+			ServerMobEffectEvents.BEFORE_REMOVE.register((effectInstance, entity, ctx) -> {
+				if (!(isThisTheSalmon(entity) && eventContext.booleanValue())) return;
+				context.fail("BEFORE_REMOVE was called");
+			});
+			ServerMobEffectEvents.AFTER_REMOVE.register((effectInstance, entity, ctx) -> {
+				if (!(isThisTheSalmon(entity) && eventContext.booleanValue())) return;
+				context.fail("AFTER_REMOVE was called");
+			});
+			var theSalmon = summonTheSalmon(context);
+			theSalmon.addEffect(createEffect(MobEffects.ABSORPTION));
+			theSalmon.removeAllEffects();
+			context.succeed();
+		} finally {
+			eventContext.setFalse();
+		}
 	}
 
 	@GameTest(
