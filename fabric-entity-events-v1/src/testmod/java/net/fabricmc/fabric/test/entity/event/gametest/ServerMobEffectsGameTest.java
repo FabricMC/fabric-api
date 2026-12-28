@@ -16,6 +16,8 @@
 
 package net.fabricmc.fabric.test.entity.event.gametest;
 
+import org.apache.commons.lang3.mutable.MutableBoolean;
+
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -69,6 +71,59 @@ public class ServerMobEffectsGameTest {
 		theSalmon.addEffect(createEffect(MobEffects.ABSORPTION));
 		context.succeed();
 		obj.contextRef = null;
+	}
+
+	@GameTest
+	public void beforeAfterRemoveAll(GameTestHelper context) {
+		var eventContext = new MutableBoolean(true);
+
+		try {
+			var beforeTriggered = new MutableBoolean();
+			var afterTriggered = new MutableBoolean();
+			ServerMobEffectEvents.BEFORE_REMOVE.register((_, entity, _) -> {
+				if (!(isThisTheSalmon(entity) && eventContext.booleanValue())) return;
+				beforeTriggered.setTrue();
+				context.assertTrue(entity.hasEffect(MobEffects.ABSORPTION), "The Salmon must still have absorption");
+			});
+			ServerMobEffectEvents.AFTER_REMOVE.register((_, entity, ctx) -> {
+				if (!(isThisTheSalmon(entity) && eventContext.booleanValue())) return;
+				context.assertFalse(entity.hasEffect(MobEffects.ABSORPTION), "The Salmon must not have absorption at this point");
+				afterTriggered.setTrue();
+			});
+			Salmon theSalmon = summonTheSalmon(context);
+			theSalmon.addEffect(createEffect(MobEffects.ABSORPTION));
+			theSalmon.removeAllEffects();
+			context.assertTrue(beforeTriggered.booleanValue(), "BEFORE_REMOVE was not called");
+			context.assertTrue(afterTriggered.booleanValue(), "AFTER_REMOVE was not called");
+			context.succeed();
+		} finally {
+			eventContext.setFalse();
+		}
+	}
+
+	@GameTest
+	public void cancelledBeforeRemoveAll(GameTestHelper context) {
+		var eventContext = new MutableBoolean(true);
+
+		try {
+			ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effectInstance, entity, ctx) ->
+					!(isThisTheSalmon(entity) && eventContext.booleanValue()));
+			ServerMobEffectEvents.BEFORE_REMOVE.register((effectInstance, entity, ctx) -> {
+				if (!(isThisTheSalmon(entity) && eventContext.booleanValue())) return;
+				context.fail("BEFORE_REMOVE was called");
+			});
+			ServerMobEffectEvents.AFTER_REMOVE.register((effectInstance, entity, ctx) -> {
+				if (!(isThisTheSalmon(entity) && eventContext.booleanValue())) return;
+				context.fail("AFTER_REMOVE was called");
+			});
+			Salmon theSalmon = summonTheSalmon(context);
+			theSalmon.addEffect(createEffect(MobEffects.ABSORPTION));
+			theSalmon.removeAllEffects();
+			context.assertTrue(theSalmon.hasEffect(MobEffects.ABSORPTION), "The Salmon's absorption must not have been cleared");
+			context.succeed();
+		} finally {
+			eventContext.setFalse();
+		}
 	}
 
 	@GameTest(
