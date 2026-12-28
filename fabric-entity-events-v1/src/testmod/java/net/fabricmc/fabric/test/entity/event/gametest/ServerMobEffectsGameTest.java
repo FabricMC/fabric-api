@@ -16,6 +16,8 @@
 
 package net.fabricmc.fabric.test.entity.event.gametest;
 
+import org.apache.commons.lang3.mutable.MutableBoolean;
+
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -33,9 +35,6 @@ import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-
-import org.apache.commons.lang3.mutable.MutableBoolean;
-import org.apache.commons.lang3.mutable.MutableObject;
 
 public class ServerMobEffectsGameTest {
 	@GameTest
@@ -77,6 +76,7 @@ public class ServerMobEffectsGameTest {
 	@GameTest
 	public void beforeAfterRemoveAll(GameTestHelper context) {
 		var eventContext = new MutableBoolean(true);
+
 		try {
 			var beforeTriggered = new MutableBoolean();
 			var afterTriggered = new MutableBoolean();
@@ -104,6 +104,7 @@ public class ServerMobEffectsGameTest {
 	@GameTest
 	public void cancelledBeforeRemoveAll(GameTestHelper context) {
 		var eventContext = new MutableBoolean(true);
+
 		try {
 			ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effectInstance, entity, ctx) ->
 					!(isThisTheSalmon(entity) && eventContext.booleanValue()));
@@ -115,7 +116,7 @@ public class ServerMobEffectsGameTest {
 				if (!(isThisTheSalmon(entity) && eventContext.booleanValue())) return;
 				context.fail("AFTER_REMOVE was called");
 			});
-			var theSalmon = summonTheSalmon(context);
+			Salmon theSalmon = summonTheSalmon(context);
 			theSalmon.addEffect(createEffect(MobEffects.ABSORPTION));
 			theSalmon.removeAllEffects();
 			context.assertTrue(theSalmon.hasEffect(MobEffects.ABSORPTION), "The Salmon's absorption must not have been cleared");

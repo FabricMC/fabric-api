@@ -111,8 +111,7 @@ abstract class LivingEntityMixin extends Entity {
 					target = "Ljava/util/Map;clear()V"
 			)
 	)
-	private void allowRemoveAllEffects(Map<Holder<MobEffect>, MobEffectInstance> instance, Operation<Void> original,
-									   @Local(name = "copy") Map<Holder<MobEffect>, MobEffectInstance> removed) {
+	private void allowRemoveAllEffects(Map<Holder<MobEffect>, MobEffectInstance> instance, Operation<Void> original, @Local(name = "copy") Map<Holder<MobEffect>, MobEffectInstance> removed) {
 		if (this.isClient()) {
 			return;
 		}
@@ -120,7 +119,6 @@ abstract class LivingEntityMixin extends Entity {
 		Map<Holder<MobEffect>, MobEffectInstance> preserved = new HashMap<>();
 
 		for (Map.Entry<Holder<MobEffect>, MobEffectInstance> entry : instance.entrySet()) {
-
 			Holder<MobEffect> effect = entry.getKey();
 			MobEffectInstance effectInstance = entry.getValue();
 			boolean cannotRemove = !ServerMobEffectEvents.ALLOW_EARLY_REMOVE.invoker()
