@@ -26,6 +26,7 @@
       "net.fabricmc.fabric.test.item.client.TooltipTests"
     ],
     "fabric-gametest" : [
+      "net.fabricmc.fabric.test.item.CreatorNamespaceTest",
       "net.fabricmc.fabric.test.item.gametest.BrewingStandGameTest",
       "net.fabricmc.fabric.test.item.gametest.CustomBlockTransformsGameTest",
       "net.fabricmc.fabric.test.item.gametest.CustomDamageGameTest",

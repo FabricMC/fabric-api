@@ -144,8 +144,9 @@ public interface FabricItem {
 	 * <p>Should be used instead of querying the item ID namespace to determine what mod an item is from when displaying
 	 * to the player.</p>
 	 *
-	 * <p>Defaults to the namespace of the item's own holder, except in the cases of potions or enchanted books,
-	 * in which it uses the namespace of the potion contents or single enchantment applied.</p>
+	 * <p>Defaults to the item's namespace. Potions and tipped arrows use the namespace of their potion contents,
+	 * enchanted books with a single enchantment use that enchantment's namespace, and paintings with a registered
+	 * variant use the variant's namespace.</p>
 	 *
 	 * <p>Note that while it is recommended that this reflect a namespace and/or mod ID, it can technically be any
 	 * arbitrary string.</p>
@@ -162,6 +163,9 @@ public interface FabricItem {
 		} else if (stack.is(Items.ENCHANTED_BOOK) && stack.has(DataComponents.STORED_ENCHANTMENTS)) {
 			Set<Holder<Enchantment>> enchantments = stack.get(DataComponents.STORED_ENCHANTMENTS).keySet();
 			if (enchantments.size() == 1) holder = enchantments.iterator().next();
+		} else if (stack.is(Items.PAINTING)) {
+			Holder<?> variant = stack.get(DataComponents.PAINTING_VARIANT);
+			if (variant != null && variant.unwrapKey().isPresent()) holder = variant;
 		}
 
 		return holder.unwrapKey().orElseThrow().identifier().getNamespace();
