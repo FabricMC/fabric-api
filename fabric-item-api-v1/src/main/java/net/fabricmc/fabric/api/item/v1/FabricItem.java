@@ -162,6 +162,8 @@ public interface FabricItem {
 		} else if (stack.is(Items.ENCHANTED_BOOK) && stack.has(DataComponents.STORED_ENCHANTMENTS)) {
 			Set<Holder<Enchantment>> enchantments = stack.get(DataComponents.STORED_ENCHANTMENTS).keySet();
 			if (enchantments.size() == 1) holder = enchantments.iterator().next();
+		} else if (stack.is(Items.PAINTING) && stack.get(DataComponents.PAINTING_VARIANT) instanceof Holder.Reference<?> variant) {
+			holder = variant;
 		}
 
 		return holder.unwrapKey().orElseThrow().identifier().getNamespace();
