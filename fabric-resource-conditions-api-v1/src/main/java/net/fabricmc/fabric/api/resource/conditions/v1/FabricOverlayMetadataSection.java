@@ -36,6 +36,11 @@ public record FabricOverlayMetadataSection(List<Entry> overlays) {
 	private static final Codec<FabricOverlayMetadataSection> CODEC = Entry.CODEC.listOf().fieldOf("entries").xmap(FabricOverlayMetadataSection::new, FabricOverlayMetadataSection::overlays).codec();
 	public static final MetadataSectionType<FabricOverlayMetadataSection> TYPE = new MetadataSectionType<>(ResourceConditions.OVERLAYS_KEY, CODEC);
 
+	/**
+	 * @param condition the condition for enabling this overlay
+	 * @param overlay the directory relative to the pack root, with segments separated by {@code /}.
+	 * Each segment must match {@code [-_a-zA-Z0-9.]+} and cannot be {@code .} or {@code ..}.
+	 */
 	public record Entry(ResourceCondition condition, String overlay) {
 		private static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				ResourceCondition.CODEC.fieldOf("condition").forGetter(Entry::condition),
@@ -44,8 +49,13 @@ public record FabricOverlayMetadataSection(List<Entry> overlays) {
 		private static final Pattern DIRECTORY_NAME_PATTERN = Pattern.compile("[-_a-zA-Z0-9.]+");
 
 		private static DataResult<String> validateDirectory(String directory) {
-			boolean valid = DIRECTORY_NAME_PATTERN.matcher(directory).matches();
-			return valid ? DataResult.success(directory) : DataResult.error(() -> "Directory name is invalid");
+			for (String segment : directory.split("/", -1)) {
+				if (segment.equals(".") || segment.equals("..") || !DIRECTORY_NAME_PATTERN.matcher(segment).matches()) {
+					return DataResult.error(() -> "Directory name is invalid");
+				}
+			}
+
+			return DataResult.success(directory);
 		}
 	}
 }
