@@ -450,6 +450,10 @@ One highly likely cause of a production failure is the use of `remap=false` in a
 
 ## Checklist before submitting a pull request
 
+### Explain your changes
+- Make sure you fully understand every change in your pull request.
+- Write the pull request body yourself and explain why you want the change. This context is especially helpful if you're new to contributing to Fabric API. For example, describe how the problem affects your mod or what the change lets you do.
+
 ### Apply license headers
 There is a Gradle task that can automate this for you. Simply run `gradlew spotlessApply`.
 
