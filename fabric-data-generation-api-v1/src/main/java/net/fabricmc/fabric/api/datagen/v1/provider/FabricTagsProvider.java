@@ -86,6 +86,7 @@ public abstract class FabricTagsProvider<T> extends TagsProvider<T> {
 	/**
 	 * Implement this method and then use {@link FabricTagsProvider#builder} to get and register new tag builders.
 	 */
+	@Override
 	protected abstract void addTags(HolderLookup.Provider registries);
 
 	protected TagAppender<T> builder(TagKey<T> tag) {
@@ -129,6 +130,7 @@ public abstract class FabricTagsProvider<T> extends TagsProvider<T> {
 			super(output, Registries.BLOCK, registryLookupFuture);
 		}
 
+		@Override
 		protected BlockItemTagAppender<Block> builder(TagKey<Block> tag) {
 			return new BlockItemTagAppender<>(super.builder(tag)) {
 				@Override
@@ -202,6 +204,7 @@ public abstract class FabricTagsProvider<T> extends TagsProvider<T> {
 			copy(blockItemTagId.block(), blockItemTagId.item());
 		}
 
+		@Override
 		protected BlockItemTagAppender<Item> builder(TagKey<Item> tag) {
 			return new BlockItemTagAppender<>(super.builder(tag)) {
 				@Override

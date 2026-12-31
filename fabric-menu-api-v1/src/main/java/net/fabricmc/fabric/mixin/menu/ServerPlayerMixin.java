@@ -53,6 +53,7 @@ abstract class ServerPlayerMixin extends Player {
 	}
 
 	@Shadow
+	@Override
 	public abstract void closeContainer();
 
 	@Redirect(method = "openMenu(Lnet/minecraft/world/MenuProvider;)Ljava/util/OptionalInt;", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;closeContainer()V"))

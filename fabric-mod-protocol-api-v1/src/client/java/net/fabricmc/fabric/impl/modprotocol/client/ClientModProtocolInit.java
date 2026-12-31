@@ -37,6 +37,7 @@ public final class ClientModProtocolInit implements ClientModInitializer {
 	public static final PacketContext.Key<ModProtocolManager.ValidationResult> VALIDATION_RESULT_KEY = PacketContext.key(Identifier.fromNamespaceAndPath("fabric-mod-protocol-v1", "validation_result"));
 	public static final ScopedValue<ModProtocolManager.ValidationResult> VALIDATION_RESULT_SCOPED_VALUE = ScopedValue.newInstance();
 
+	@Override
 	public void onInitializeClient() {
 		ClientConfigurationNetworking.registerGlobalReceiver(ClientboundModProtocolRequestPayload.TYPE, (payload, context) -> {
 			if (FORCE_ALWAYS_COMPATIBLE_CLIENT) {

@@ -96,6 +96,7 @@ public interface FabricEntityTypeImpl {
 				return this;
 			}
 
+			@Override
 			public void onBuild(EntityType<T> type) {
 				super.onBuild(type);
 

@@ -100,6 +100,7 @@ public class GuiRendererNonQuadsTest implements ClientModInitializer {
 			return TextureSetup.noTexture();
 		}
 
+		@Override
 		public GuiPipeline pipeline() {
 			return PIPELINE;
 		}

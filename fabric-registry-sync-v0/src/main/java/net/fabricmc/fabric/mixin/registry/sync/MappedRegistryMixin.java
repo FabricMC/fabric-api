@@ -85,12 +85,15 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 	private Map<ResourceKey<T>, Holder.Reference<T>> byKey;
 
 	@Shadow
+	@Override
 	public abstract Optional<ResourceKey<T>> getResourceKey(T entry);
 
 	@Shadow
+	@Override
 	public abstract @Nullable T getValue(@Nullable Identifier id);
 
 	@Shadow
+	@Override
 	public abstract ResourceKey<? extends Registry<T>> key();
 
 	@Unique
@@ -111,9 +114,11 @@ abstract class MappedRegistryMixin<T> implements WritableRegistry<T>, Remappable
 	private Map<Identifier, Identifier> aliases = new HashMap<>();
 
 	@Shadow
+	@Override
 	public abstract boolean containsKey(Identifier id);
 
 	@Shadow
+	@Override
 	public abstract String toString();
 
 	@Shadow

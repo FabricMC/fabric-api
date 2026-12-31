@@ -120,6 +120,7 @@ public interface QuadEmitter extends MutableQuadView {
 		return this;
 	}
 
+	@Override
 	default QuadEmitter minLightmap(int lightmap) {
 		MutableQuadView.super.minLightmap(lightmap);
 		return this;

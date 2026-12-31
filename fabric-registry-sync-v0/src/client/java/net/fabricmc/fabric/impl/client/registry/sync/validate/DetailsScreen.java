@@ -50,6 +50,7 @@ public class DetailsScreen extends Screen {
 		this.rebuildWidgets();
 	}
 
+	@Override
 	protected void init() {
 		this.layout = new HeaderAndFooterLayout(this);
 		this.addTitle();
@@ -105,6 +106,7 @@ public class DetailsScreen extends Screen {
 		graphics.blit(GuiPipeline.TEXTURED, Screen.FOOTER_SEPARATOR, 0, this.layout.getHeaderHeight() + this.layout.getContentHeight(), 0.0F, 0.0F, width, 2, 32, 2);
 	}
 
+	@Override
 	protected void repositionElements() {
 		this.layout.arrangeElements();
 	}

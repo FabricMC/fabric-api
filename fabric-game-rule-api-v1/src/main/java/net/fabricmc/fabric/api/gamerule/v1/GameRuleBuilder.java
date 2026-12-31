@@ -200,11 +200,13 @@ public class GameRuleBuilder<T> {
 			return this;
 		}
 
+		@Override
 		public BooleanRuleBuilder commandResultSupplier(ToIntFunction<Boolean> commandResultSupplier) {
 			super.commandResultSupplier(commandResultSupplier);
 			return this;
 		}
 
+		@Override
 		public BooleanRuleBuilder requiredFeatures(FeatureFlagSet requiredFeatures) {
 			super.requiredFeatures(requiredFeatures);
 			return this;

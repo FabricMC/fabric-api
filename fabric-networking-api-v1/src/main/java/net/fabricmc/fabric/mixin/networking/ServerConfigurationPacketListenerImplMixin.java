@@ -61,6 +61,7 @@ abstract class ServerConfigurationPacketListenerImplMixin extends ServerCommonPa
 	private Queue<ConfigurationTask> configurationTasks;
 
 	@Shadow
+	@Override
 	public abstract boolean isAcceptingMessages();
 
 	@Shadow

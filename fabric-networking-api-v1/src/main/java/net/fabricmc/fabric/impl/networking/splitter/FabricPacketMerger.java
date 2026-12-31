@@ -53,6 +53,7 @@ public class FabricPacketMerger extends MessageToMessageDecoder<Packet<?>> {
 		this.vanillaPacketTypes = vanillaPacketTypes;
 	}
 
+	@Override
 	protected void decode(ChannelHandlerContext channelHandlerContext, Packet<?> packet, List<Object> list) throws Exception {
 		FabricSplitPacketPayload splitPayload = packet instanceof GenericPayloadAccessor accessor && accessor.fabric_payload() instanceof FabricSplitPacketPayload payload ? payload : null;
 
