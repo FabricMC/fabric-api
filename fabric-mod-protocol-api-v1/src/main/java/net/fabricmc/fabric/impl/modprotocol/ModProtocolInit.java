@@ -34,6 +34,7 @@ public final class ModProtocolInit implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	public static boolean frozen = false;
 
+	@Override
 	public void onInitialize() {
 		Identifier phase = Identifier.fromNamespaceAndPath("fabric", "mod_protocol");
 		Identifier registrySync = Identifier.fromNamespaceAndPath("fabric", "registry_sync");

@@ -67,6 +67,7 @@ public class TranslationConventionLogWarnings implements ModInitializer {
 		}
 	}
 
+	@Override
 	public void onInitialize() {
 		if (LOG_UNTRANSLATED_WARNING_MODE != LogWarningMode.SILENCED) {
 			setupUntranslatedItemTagWarning();

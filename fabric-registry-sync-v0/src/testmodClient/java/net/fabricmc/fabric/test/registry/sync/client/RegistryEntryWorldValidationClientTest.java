@@ -29,6 +29,7 @@ import net.fabricmc.fabric.impl.client.registry.sync.validate.DetailedBackupConf
 import net.fabricmc.fabric.impl.client.registry.sync.validate.DetailsScreen;
 
 public class RegistryEntryWorldValidationClientTest implements FabricClientGameTest {
+	@Override
 	public void runTest(ClientGameTestContext context) {
 		TestWorldSave spWorldSave;
 		try (TestSingleplayerContext singleplayer = context.worldBuilder()

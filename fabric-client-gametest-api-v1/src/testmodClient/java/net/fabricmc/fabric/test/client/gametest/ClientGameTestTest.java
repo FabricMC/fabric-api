@@ -50,6 +50,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.test.client.gametest.mixin.TitleScreenAccessor;
 
 public class ClientGameTestTest implements FabricClientGameTest {
+	@Override
 	public void runTest(ClientGameTestContext context) {
 		{
 			waitForTitleScreenFade(context);

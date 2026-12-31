@@ -160,6 +160,7 @@ public class MinecraftGameRuleServiceImplTest {
 			super(notificationManager, jsonrpcLogger);
 		}
 
+		@Override
 		public Stream<GameRule<?>> getAvailableGameRules() {
 			return BuiltInRegistries.GAME_RULE.stream().filter(rule -> rule.requiredFeatures().isSubsetOf(FeatureFlagSet.of()));
 		}

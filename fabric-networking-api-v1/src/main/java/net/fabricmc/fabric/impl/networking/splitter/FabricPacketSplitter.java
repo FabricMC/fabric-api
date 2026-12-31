@@ -48,6 +48,7 @@ public class FabricPacketSplitter extends MessageToMessageEncoder<Packet<?>> {
 		this.payloadTypeRegistry = payloadTypeRegistry;
 	}
 
+	@Override
 	protected void encode(ChannelHandlerContext channelHandlerContext, Packet<?> packet, List<Object> list) throws Exception {
 		if (packet instanceof SplittablePacket splittablePacket) {
 			splittablePacket.fabric_split(this.payloadTypeRegistry, channelHandlerContext, this.encoder, packet, list::add);

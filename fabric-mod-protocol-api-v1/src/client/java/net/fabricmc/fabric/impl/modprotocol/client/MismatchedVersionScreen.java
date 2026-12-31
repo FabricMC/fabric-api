@@ -61,6 +61,7 @@ public class MismatchedVersionScreen extends Screen {
 		this.rebuildWidgets();
 	}
 
+	@Override
 	protected void init() {
 		this.layout = new HeaderAndFooterLayout(this);
 		this.addTitle();
@@ -152,6 +153,7 @@ public class MismatchedVersionScreen extends Screen {
 		extractListSeparators(graphics, 0, headerHeight, headerHeight + contentHeight, this.width, 2, false);
 	}
 
+	@Override
 	protected void repositionElements() {
 		this.layout.arrangeElements();
 	}

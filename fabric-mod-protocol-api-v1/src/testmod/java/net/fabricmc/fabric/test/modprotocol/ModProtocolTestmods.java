@@ -41,6 +41,7 @@ public final class ModProtocolTestmods implements ModInitializer {
 		return Identifier.fromNamespaceAndPath(ID, name);
 	}
 
+	@Override
 	public void onInitialize() {
 		ModContainer modContainer = FabricLoader.getInstance().getModContainer(ID).get();
 

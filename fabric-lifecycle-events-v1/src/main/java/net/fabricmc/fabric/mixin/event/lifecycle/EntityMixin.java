@@ -36,21 +36,25 @@ abstract class EntityMixin implements EntityLoadDataSetter, EntityLoadData {
 	private boolean fabric_isLoadedFromDisk = false;
 
 	@Unique
+	@Override
 	public void fabric_setSpawnReason(EntitySpawnReason spawnReason) {
 		this.fabric_spawnReason = spawnReason;
 	}
 
 	@Unique
+	@Override
 	public void fabric_setLoadedFromDisk(boolean isLoadedFromDisk) {
 		this.fabric_isLoadedFromDisk = isLoadedFromDisk;
 	}
 
 	@Unique
+	@Override
 	public @Nullable EntitySpawnReason spawnReason() {
 		return fabric_spawnReason;
 	}
 
 	@Unique
+	@Override
 	public boolean isLoadedFromDisk() {
 		return fabric_isLoadedFromDisk;
 	}

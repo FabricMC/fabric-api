@@ -101,6 +101,7 @@ class ResourceReloaderPhaseData extends SortableNode<ResourceReloaderPhaseData> 
 		}
 	}
 
+	@Override
 	protected void addPreviousNode(ResourceReloaderPhaseData phase) {
 		super.addPreviousNode(phase);
 

@@ -30,7 +30,9 @@ public interface ModResourcePack extends ModPackResources {
 	 * @return The ModMetadata object associated with the mod providing this
 	 * resource pack.
 	 */
+	@Override
 	ModMetadata getFabricModMetadata();
 
+	@Override
 	ModResourcePack createOverlay(String overlay);
 }
